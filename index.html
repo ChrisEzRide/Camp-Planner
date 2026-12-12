@@ -51,7 +51,7 @@ a{color:var(--forest2)}
 #topProg{height:4px;background:#ffffff24}#topProg i{display:block;height:100%;background:var(--sand);width:0;transition:width .4s}
 /* bottom nav */
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 20px #0001}
-.bnav a{flex:1;height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.7rem;color:var(--mute);text-decoration:none;font-weight:600}
+.bnav a{flex:1;min-width:0;height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.66rem;color:var(--mute);text-decoration:none;font-weight:600}
 .bnav a svg,.dnav a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .bnav a.on{color:var(--forest)}.bnav a.on svg{stroke:var(--forest);stroke-width:2.3}
 .dnav a svg{display:none}
@@ -137,6 +137,15 @@ a{color:var(--forest2)}
 .addform{display:grid;gap:10px;grid-template-columns:2fr 1fr;margin-top:10px}
 .addform .full{grid-column:1/-1}
 .empty{text-align:center;color:var(--mute);padding:30px 10px}
+/* holiday */
+.hcard{margin-bottom:10px}
+.hhead{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hhead select{flex:1}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.hsub{margin-top:10px;font-size:.88rem;color:var(--mute)}.hsub b{color:var(--forest)}
+.hn{width:100%;font-weight:700;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+.hline{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.hline:last-child{border-bottom:0}.hline b{white-space:nowrap}
 /* shopping */
 .srow{display:grid;grid-template-columns:48px 1fr 44px;gap:4px 4px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 6px 10px;margin-bottom:8px}
 .srow.done{background:#f0f4e8}.srow.done .sname{text-decoration:line-through;color:var(--mute)}
@@ -285,16 +294,21 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){if(s
 function save(){persist()}
 function warn(){$("#warn").innerHTML=storageOK?"":'<div class="warnbar">⚠️ This browser is blocking storage, so changes will be lost when you close the app.</div>'}
 function rebuild(){
- const items=[],pk={},shop=[],info={},cfg={};
+ const items=[],pk={},shop=[],info={},cfg={},stays=[],legs=[],others=[];
  for(const k in R){const r=R[k];if(r.del)continue;const id=k.slice(2);
   if(k[0]==="i")items.push(Object.assign({id,packed:false},r.v));
   else if(k[0]==="p")pk[id]=!!r.v;
   else if(k[0]==="s")shop.push(Object.assign({id},r.v));
   else if(k[0]==="n")info[k.slice(2)]=!!r.v;
-  else if(k[0]==="c")cfg[k.slice(2)]=r.v}
+  else if(k[0]==="c")cfg[k.slice(2)]=r.v
+  else if(k[0]==="h")stays.push(Object.assign({id},r.v))
+  else if(k[0]==="l")legs.push(Object.assign({id},r.v))
+  else if(k[0]==="o")others.push(Object.assign({id},r.v))}
  items.forEach(i=>{i.packed=!!pk[i.id]});
  items.sort((a,b)=>(a.ord||0)-(b.ord||0));shop.sort((a,b)=>(a.ord||0)-(b.ord||0));
- S={items,shop,info,departure:cfg.departure??"2026-12-19",budget:cfg.budget??"",notes:cfg.notes??"",campsite:cfg.campsite??""};
+ stays.sort((a,b)=>(a.from||"9").localeCompare(b.from||"9")||(a.ord||0)-(b.ord||0));legs.sort((a,b)=>(a.ord||0)-(b.ord||0));others.sort((a,b)=>(a.ord||0)-(b.ord||0));
+ S={items,shop,info,departure:cfg.departure??"2026-12-19",budget:cfg.budget??"",notes:cfg.notes??"",campsite:cfg.campsite??"",
+  stays,legs,others,odo:cfg.odo??"13000",kmlLow:cfg.kmlLow??"12",kmlHigh:cfg.kmlHigh??"14",fuelPrice:cfg.fuelPrice??"25.85",buffer:cfg.buffer??"10"};
 }
 let pushT=null;
 function dirty(k){D[k]=++P.seq}
@@ -306,6 +320,9 @@ function commitPacked(i){put("p:"+i.id,!!i.packed);changed()}
 function commitShop(r){const{name,qty,est,act,done,link,ord}=r;put("s:"+r.id,{name,qty,est,act,done:!!done,link:link||"",ord});changed()}
 function commitCfg(k,v){S[k]=v;put("c:"+k,v);changed()}
 function commitInfo(k,v){S.info[k]=!!v;put("n:"+k,!!v);changed()}
+function commitStay(h){const{kind,name,from,to,rate,extra,notes,ord}=h;put("h:"+h.id,{kind,name,from,to,rate,extra,notes,ord});changed()}
+function commitLeg(l){put("l:"+l.id,{name:l.name,km:l.km,ord:l.ord});changed()}
+function commitOther(o){put("o:"+o.id,{name:o.name,amt:o.amt,ord:o.ord});changed()}
 function dropItem(i){rem("i:"+i.id);rem("p:"+i.id);changed()}
 function removeShop(r){rem("s:"+r.id);changed()}
 function markAllDirty(){for(const k in R)dirty(k)}
@@ -485,6 +502,7 @@ const NAV=[
  {id:"checklist",l:"Checklist",i:'<path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6l1.2 1.2L6 5.2M3 12l1.2 1.2L6 11.2M3 18l1.2 1.2L6 17.2"/>'},
  {id:"shopping",l:"Shopping",i:'<path d="M3 4h2l2.4 11h11l2-8H6.5"/><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/>'},
  {id:"overview",l:"Overview",i:'<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>'},
+ {id:"holiday",l:"Holiday",i:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>'},
  {id:"trip",l:"Trip info",i:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'}
 ];
 const CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -563,6 +581,7 @@ function vDashboard(){
   <div class="card tile"><b>${s.need}</b><span>still need to buy</span></div></div>
  ${s.essLeft.length?`<button class="card tile warn" style="width:100%;margin-top:12px" data-go="overview"><b>${s.essLeft.length} essential items not packed yet</b><span>Tap to see what's outstanding →</span></button>`:`<div class="card tile" style="margin-top:12px;background:#e8f1e3"><b>🎉 All essentials packed</b></div>`}
  ${syncCard()}${installCard()}
+ ${(()=>{const t=holTotals();return `<button class="card tile" style="width:100%;margin-top:12px;text-align:left" data-go="holiday"><b>🗓️ Holiday plan · ${fmtR(t.grand)}</b><span>${t.nights} night${t.nights===1?"":"s"} planned · ${fmtN(t.kmTot)} km driving · tap to open →</span></button>`})()}
  <h2>Checklists</h2><div class="gcat">${cats}</div>
  <h2>Tools</h2><div class="card"><div class="tools">
   <button class="btn alt" data-act="print">🖨️ Print checklist</button><button class="btn alt" data-act="copytext">📋 Copy as text</button>
@@ -723,8 +742,128 @@ function vTrip(){
  <div class="card"><h3>📝 Trip notes</h3><textarea data-sv="notes" rows="5" placeholder="Booking details, campsite number, contacts, roadside assistance, medical aid…">${esc(S.notes)}</textarea></div>`;
 }
 
+/* holiday plan */
+const fmtN=n=>new Intl.NumberFormat("en-ZA",{maximumFractionDigits:0}).format(n||0);
+const fmtN1=n=>new Intl.NumberFormat("en-ZA",{maximumFractionDigits:1}).format(n||0);
+const dayN=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?Date.UTC(+m[1],+m[2]-1,+m[3])/864e5:null};
+const nightsOf=h=>{const a=dayN(h.from),b=dayN(h.to);return a==null||b==null?0:Math.max(0,Math.round(b-a))};
+const stayCost=h=>nightsOf(h)*num(h.rate)+num(h.extra);
+const KINDS={camp:"⛺ Camping",guest:"🏡 Guest house",other:"🛏️ Other stay"};
+const shortDate=s=>{const d=s&&parseLocal(s);return d&&!isNaN(d)?d.toLocaleDateString("en-ZA",{weekday:"short",day:"numeric",month:"short"}):"set date"};
+function holTotals(){
+ const stays=S.stays.reduce((a,h)=>a+stayCost(h),0),nights=S.stays.reduce((a,h)=>a+nightsOf(h),0);
+ const fr=S.stays.map(h=>dayN(h.from)).filter(x=>x!=null),to=S.stays.map(h=>dayN(h.to)).filter(x=>x!=null);
+ const span=fr.length&&to.length?Math.max(0,Math.max(...to)-Math.min(...fr)):0;
+ const km=S.legs.reduce((a,l)=>a+num(l.km),0),kmTot=km*(1+num(S.buffer)/100);
+ const price=num(S.fuelPrice),lo=num(S.kmlLow)||12,hi=Math.max(num(S.kmlHigh)||lo,lo);
+ const litW=kmTot/lo,litB=kmTot/hi,fuel=litW*price,fuelBest=litB*price;
+ const other=S.others.reduce((a,o)=>a+num(o.amt),0);
+ const st=shopTotals(),shop=Math.max(st.est,st.spent);
+ return{stays,nights,span,km,kmTot,litW,litB,fuel,fuelBest,other,shop,grand:stays+fuel+other+shop,odoEnd:num(S.odo)+kmTot,lo,hi}
+}
+function holSummary(){
+ const t=holTotals();
+ const row=(l,v,sub)=>`<div class="kpi"><span>${l}${sub?`<small style="display:block;color:var(--mute);font-weight:400">${sub}</small>`:""}</span><b>${v}</b></div>`;
+ let w="";const d=t.span-t.nights;
+ if(t.span&&d>0)w=`<div class="notice" style="margin-top:10px">⚠️ ${d} night${d>1?"s":""} between your first and last date ${d>1?"have":"has"} no stay booked.</div>`;
+ else if(t.span&&d<0)w=`<div class="notice" style="margin-top:10px">⚠️ Some stays overlap by ${-d} night${d<-1?"s":""}. Check the dates.</div>`;
+ return `${row("🏕️ Accommodation",fmtR(t.stays),t.nights?`${t.nights} night${t.nights>1?"s":""} planned`:"Add your stays below")}
+ ${row("⛽ Fuel",fmtR(t.fuel),`${fmtN(t.kmTot)} km at ${fmtN1(t.lo)} km/l`)}
+ ${row("🛒 Camping shopping",fmtR(t.shop),"From the Shopping tab")}
+ ${row("🍽️ Other costs",fmtR(t.other),"Food out, activities, tolls…")}
+ <div class="kpi" style="border-top:2px solid var(--line);padding-top:10px;margin-top:6px"><span><b>Total holiday budget</b></span><b style="font-size:1.25rem">${fmtR(t.grand)}</b></div>
+ ${t.nights?row("Average per night",fmtR(t.grand/t.nights)):""}${w}`;
+}
+function holFuel(){
+ const t=holTotals();
+ return `<div class="hline"><span>Total distance (with ${esc(S.buffer||0)}% extra)</span><b>${fmtN(t.kmTot)} km</b></div>
+ <div class="hline"><span>Fuel needed</span><b>${fmtN(t.litB)} – ${fmtN(t.litW)} litres</b></div>
+ <div class="hline"><span>Fuel cost (${fmtN1(t.hi)} – ${fmtN1(t.lo)} km/l)</span><b>${fmtR(t.fuelBest)} – ${fmtR(t.fuel)}</b></div>
+ <div class="hline"><span>Odometer when you're home</span><b>≈ ${fmtN(t.odoEnd)} km</b></div>
+ <p style="color:var(--mute);font-size:.8rem;margin:8px 0 0">The budget uses the worse figure (${fmtN1(t.lo)} km/l) so you don't come up short.</p>`;
+}
+function staySub(h){const n=nightsOf(h);return `${shortDate(h.from)} → ${shortDate(h.to)} · ${n} night${n===1?"":"s"} · <b>${fmtR(stayCost(h))}</b>`}
+function stayHTML(h){
+ return `<div class="card hcard" data-hid="${h.id}">
+  <div class="hhead"><select data-hf="kind" aria-label="Type of stay">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}" ${h.kind===k?"selected":""}>${l}</option>`).join("")}</select><button class="x" data-act="hdel" aria-label="Delete ${esc(h.name)}">✕</button></div>
+  <input class="hn" data-hf="name" value="${esc(h.name)}" aria-label="Place name" placeholder="Place name">
+  <div class="hgrid"><label class="mini">Arrive<input type="date" data-hf="from" value="${esc(h.from)}"></label><label class="mini">Leave<input type="date" data-hf="to" value="${esc(h.to)}"></label>
+  <label class="mini">Per night (R)<input data-hf="rate" inputmode="decimal" value="${esc(h.rate)}" placeholder="0"></label><label class="mini">Extra fees (R)<input data-hf="extra" inputmode="decimal" value="${esc(h.extra)}" placeholder="0"></label></div>
+  <label class="mini" style="margin-top:8px">Notes / booking reference<input data-hf="notes" value="${esc(h.notes)}" placeholder="Address, booking ref, check-in time…"></label>
+  <div class="hsub">${staySub(h)}</div></div>`;
+}
+function legHTML(l){
+ return `<div class="srow" data-lid="${l.id}" style="grid-template-columns:1fr 44px"><input class="sname" data-lf="name" value="${esc(l.name)}" aria-label="Trip leg"><button class="x" data-act="ldel" aria-label="Delete ${esc(l.name)}">✕</button>
+  <div class="mins" style="grid-template-columns:1fr"><label class="mini">Distance (km)<input data-lf="km" inputmode="decimal" value="${esc(l.km)}" placeholder="0"></label></div></div>`;
+}
+function otherHTML(o){
+ return `<div class="srow" data-oid="${o.id}" style="grid-template-columns:1fr 44px"><input class="sname" data-of="name" value="${esc(o.name)}" aria-label="Cost name"><button class="x" data-act="odel" aria-label="Delete ${esc(o.name)}">✕</button>
+  <div class="mins" style="grid-template-columns:1fr"><label class="mini">Amount (R)<input data-of="amt" inputmode="decimal" value="${esc(o.amt)}" placeholder="0"></label></div></div>`;
+}
+function vHoliday(){
+ const empty=!S.stays.length&&!S.legs.length&&!S.others.length;
+ return `<h2 style="margin-top:18px">Holiday plan</h2>
+ ${empty?`<div class="card" style="margin-bottom:12px"><b>Plan the whole holiday</b><p style="margin:6px 0 12px;color:var(--mute)">Start with a suggested plan: camping at Victoria Bay 20–26 Dec, a guest house in Knysna 26 Dec–1 Jan, the drives in between and a list of other costs. Everything can be changed.</p><button class="btn" data-act="hload">Add suggested plan</button></div>`:""}
+ <div class="card"><div id="hSum">${holSummary()}</div></div>
+ <div class="ghead"><span>Where you'll stay</span><small>${S.stays.length} place${S.stays.length===1?"":"s"}</small></div>
+ <div id="hStays">${S.stays.map(stayHTML).join("")}</div>
+ <form class="card sadd" data-form="stay"><label class="full"><span class="mini">Add another place</span><input name="name" required placeholder="e.g. Plettenberg Bay B&B"></label>
+  <label><span class="mini">Type</span><select name="kind">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label><button class="btn" type="submit" style="align-self:end">Add</button></form>
+ <div class="ghead"><span>Car &amp; fuel</span><small>XUV 3XO</small></div>
+ <div class="card"><div class="hgrid" style="margin-top:0">
+  <label class="mini">Odometer now (km)<input data-hs="odo" inputmode="decimal" value="${esc(S.odo)}"></label>
+  <label class="mini">Petrol price (R/litre)<input data-hs="fuelPrice" inputmode="decimal" value="${esc(S.fuelPrice)}"></label>
+  <label class="mini">Worst km per litre<input data-hs="kmlLow" inputmode="decimal" value="${esc(S.kmlLow)}"></label>
+  <label class="mini">Best km per litre<input data-hs="kmlHigh" inputmode="decimal" value="${esc(S.kmlHigh)}"></label>
+  <label class="mini" style="grid-column:1/-1">Extra driving allowance (%)<input data-hs="buffer" inputmode="decimal" value="${esc(S.buffer)}"></label></div>
+  <p style="color:var(--mute);font-size:.8rem;margin:8px 0 0">Petrol 95 at the coast was R25.85 per litre in December 2026. Check the pump price when you fill up.</p>
+  <div id="hFuel" style="margin-top:10px">${holFuel()}</div></div>
+ <div class="ghead"><span>Driving</span><small>${fmtN(S.legs.reduce((a,l)=>a+num(l.km),0))} km</small></div>
+ <div id="hLegs">${S.legs.map(legHTML).join("")}</div>
+ <form class="card sadd" data-form="leg"><label class="full"><span class="mini">Add a drive</span><input name="name" required placeholder="e.g. Day trip to Plettenberg Bay"></label>
+  <label><span class="mini">Distance (km)</span><input name="km" inputmode="decimal" placeholder="0"></label><button class="btn" type="submit" style="align-self:end">Add</button></form>
+ <p style="color:var(--mute);font-size:.8rem;margin:6px 2px">Distances are rough estimates. Check them on Google Maps and change them here.</p>
+ <div class="ghead"><span>Other costs</span><small>${fmtR(S.others.reduce((a,o)=>a+num(o.amt),0))}</small></div>
+ <div id="hOthers">${S.others.map(otherHTML).join("")}</div>
+ <form class="card sadd" data-form="other"><label class="full"><span class="mini">Add a cost</span><input name="name" required placeholder="e.g. Boat trip"></label>
+  <label><span class="mini">Amount (R)</span><input name="amt" inputmode="decimal" placeholder="0"></label><button class="btn" type="submit" style="align-self:end">Add</button></form>
+ <div class="tools" style="margin:14px 0"><button class="btn alt" data-act="copyhol">📋 Copy holiday summary</button></div>`;
+}
+function holRefresh(){const a=$("#hSum");if(a)a.innerHTML=holSummary();const b=$("#hFuel");if(b)b.innerHTML=holFuel()}
+function holEdit(t){
+ if(t.dataset.hs){commitCfg(t.dataset.hs,t.value);holRefresh();return}
+ if(t.dataset.hf){const el=t.closest("[data-hid]"),h=S.stays.find(x=>x.id===el.dataset.hid);if(!h)return;h[t.dataset.hf]=t.value;commitStay(h);const s=el.querySelector(".hsub");if(s)s.innerHTML=staySub(h);holRefresh();return}
+ if(t.dataset.lf){const el=t.closest("[data-lid]"),l=S.legs.find(x=>x.id===el.dataset.lid);if(!l)return;l[t.dataset.lf]=t.value;commitLeg(l);holRefresh();return}
+ if(t.dataset.of){const el=t.closest("[data-oid]"),o=S.others.find(x=>x.id===el.dataset.oid);if(!o)return;o[t.dataset.of]=t.value;commitOther(o);holRefresh()}
+}
+function holDel(kind,el){
+ const c={h:{a:S.stays,at:"hid",f:commitStay},l:{a:S.legs,at:"lid",f:commitLeg},o:{a:S.others,at:"oid",f:commitOther}}[kind];
+ const id=el.closest("[data-"+c.at+"]").dataset[c.at],idx=c.a.findIndex(x=>x.id===id);if(idx<0)return;
+ const rec=c.a[idx];c.a.splice(idx,1);rem(kind+":"+id);changed();render(true);
+ toast(`Removed “${rec.name||"item"}”`,"Undo",()=>{c.f(rec);rebuild();if(ui.view==="holiday")render(true)});
+}
+function holLoad(){
+ const b=Date.now();let n=0;const o=()=>b+(n++);
+ [["camp","x-camp",S.campsite||"Victoria Bay campsite","2026-12-20","2026-12-26"],["guest","x-guest","Knysna guest house","2026-12-26","2027-01-01"]].forEach(([kind,id,name,from,to])=>put("h:"+id,{kind,name,from,to,rate:"",extra:"",notes:"",ord:o()}));
+ [["Jeffreys Bay → Victoria Bay",270],["Local driving while camping (shops, beach, George)",100],["Victoria Bay → Knysna",55],["Local driving in Knysna, Plett and day trips",250],["Knysna → Jeffreys Bay",210]].forEach(([name,km],i)=>put("l:x-leg"+i,{name,km:String(km),ord:o()}));
+ ["Tolls and parking","Eating out","Activities and park fees","Groceries for the guest house week","Spare for the unexpected"].forEach((name,i)=>put("o:x-oth"+i,{name,amt:"",ord:o()}));
+ rebuild();changed();render(true);toast("Suggested plan added. Add your prices.");
+}
+function holText(){
+ const t=holTotals();let x="HOLIDAY PLAN\n\nWHERE WE STAY\n";
+ S.stays.forEach(h=>{x+=`${KINDS[h.kind]||""} ${h.name}: ${shortDate(h.from)} to ${shortDate(h.to)}, ${nightsOf(h)} nights, ${fmtR(stayCost(h))}\n`});
+ x+="\nDRIVING\n";S.legs.forEach(l=>{x+=`${l.name}: ${l.km||0} km\n`});
+ x+=`Total ${fmtN(t.kmTot)} km (incl. ${S.buffer||0}% extra), ${fmtN(t.litB)}-${fmtN(t.litW)} litres, ${fmtR(t.fuelBest)}-${fmtR(t.fuel)}\n\nBUDGET\nAccommodation ${fmtR(t.stays)}\nFuel ${fmtR(t.fuel)}\nCamping shopping ${fmtR(t.shop)}\nOther costs ${fmtR(t.other)}\nTOTAL ${fmtR(t.grand)}`;
+ return x;
+}
+function copyHol(){
+ const x=holText();
+ const fb=()=>{modal("Copy holiday summary","Select all and copy:",[{l:"Close"}],`<textarea id="cp" readonly>${esc(x)}</textarea>`);setTimeout(()=>{const e=$("#cp");e&&(e.focus(),e.select())},50)};
+ try{navigator.clipboard.writeText(x).then(()=>toast("Holiday summary copied"),fb)}catch(e){fb()}
+}
+
 /* ---------- render / routing ---------- */
-const VIEWS={dashboard:vDashboard,checklist:vChecklist,shopping:vShopping,overview:vOverview,trip:vTrip};
+const VIEWS={dashboard:vDashboard,checklist:vChecklist,shopping:vShopping,overview:vOverview,holiday:vHoliday,trip:vTrip};
 function chrome(){
  const s=stats();$("#topPill").textContent=s.pct+"% packed";$("#topProg i").style.width=s.pct+"%";
  const nav=(cls)=>NAV.map(n=>`<a href="#${n.id}" class="${ui.view===n.id?"on":""}" data-nav="${n.id}"><svg viewBox="0 0 24 24">${n.i}</svg>${n.l}</a>`).join("");
@@ -749,6 +888,7 @@ const item=id=>S.items.find(i=>i.id===id);
 function afterTick(){save();if(ui.view==="checklist"){renderItems();chrome()}else render(true)}
 document.addEventListener("change",e=>{
  const t=e.target,a=t.dataset.act;
+ if(t.dataset.hs||t.dataset.hf||t.dataset.lf||t.dataset.of){holEdit(t);return}
  if(a==="tick"){const el=t.closest("[data-id]");const i=item(el.dataset.id);if(i){i.packed=t.checked;commitPacked(i);afterTick()}return}
  if(a==="info"){commitInfo(t.dataset.k,t.checked);render(true);return}
  if(a==="sdone"){const r=S.shop.find(x=>x.id===t.closest("[data-sid]").dataset.sid);if(r){r.done=t.checked;commitShop(r);
@@ -767,7 +907,9 @@ document.addEventListener("change",e=>{
    const li=r.link&&item(r.link);if(li&&t.dataset.sf==="name"){}}
 });
 document.addEventListener("input",e=>{
- if(e.target.id==="q"){ui.q=e.target.value;renderItems()}
+ const d=e.target.dataset;
+ if(d.hs||d.hf||d.lf||d.of){holEdit(e.target)}
+ else if(e.target.id==="q"){ui.q=e.target.value;renderItems()}
  else if(e.target.id==="budget"){S.budget=e.target.value;$("#shopSum").innerHTML=shopSummary()}
 });
 document.addEventListener("submit",e=>{
@@ -777,6 +919,12 @@ document.addEventListener("submit",e=>{
   const it={id:uid(),cat:d.cat,sub:d.cat==="C"?d.sub:"",name,qty:(d.qty||"").trim(),priority:d.priority,status:"",notes:"",packed:false,custom:true};
   it.ord=Date.now();S.items.push(it);commitItem(it);ui.filter="all";ui.q="";if(ui.cat!=="ALL"&&ui.cat!==it.cat)ui.cat=it.cat;
   render(true);toast(`Added “${name}”`);const n=$("#addName");if(n)n.focus();
+ }else if(f==="stay"){
+  const h={id:uid(),kind:d.kind||"other",name,from:"",to:"",rate:"",extra:"",notes:"",ord:Date.now()};S.stays.push(h);commitStay(h);render(true);toast(`Added “${name}”. Set the dates and price.`);
+ }else if(f==="leg"){
+  const l={id:uid(),name,km:(d.km||"").trim(),ord:Date.now()};S.legs.push(l);commitLeg(l);render(true);
+ }else if(f==="other"){
+  const o={id:uid(),name,amt:(d.amt||"").trim(),ord:Date.now()};S.others.push(o);commitOther(o);render(true);
  }else if(f==="shop"){
   {const r={id:uid(),name,qty:(d.qty||"").trim(),est:(d.est||"").trim(),act:"",done:false,link:"",ord:Date.now()};S.shop.push(r);commitShop(r)}
   $("#shopList").innerHTML=shopList();$("#shopSum").innerHTML=shopSummary();e.target.reset();e.target.querySelector("input").focus();
@@ -801,6 +949,11 @@ document.addEventListener("click",e=>{
   case"import":{const have=new Set(S.shop.map(r=>r.link).filter(Boolean));let n=0;
    S.items.filter(i=>i.status==="need"&&!have.has(i.id)).forEach(i=>{const r={id:uid(),name:i.name,qty:i.qty,est:"",act:"",done:false,link:i.id,ord:Date.now()+n};S.shop.push(r);commitShop(r);n++});
    $("#shopList").innerHTML=shopList();$("#shopSum").innerHTML=shopSummary();toast(n?`Imported ${n} item${n>1?"s":""}`:"Nothing new to import — mark items as “Need to buy” in the checklist first");break}
+  case"hdel":holDel("h",el);break;
+  case"ldel":holDel("l",el);break;
+  case"odel":holDel("o",el);break;
+  case"hload":holLoad();break;
+  case"copyhol":copyHol();break;
   case"print":doPrint();break;
   case"copytext":copyText();break;
   case"backup":backup();break;
