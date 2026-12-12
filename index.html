@@ -174,9 +174,9 @@ a{color:var(--forest2)}
 #fPills{grid-template-columns:repeat(5,1fr);gap:4px}
 #fPills .hp{min-height:64px;font-size:.74rem;padding:6px 1px;gap:0}#fPills .hp small{font-size:.62rem}#fPills .hp .ic{font-size:1.05rem;line-height:1.2}
 .xrow{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px;margin-bottom:8px}
-.xrow .r1{display:grid;grid-template-columns:1fr 110px;gap:8px}.xrow .r2{display:grid;grid-template-columns:1fr 1fr 40px;gap:8px;margin-top:8px;align-items:center}
+.xrow .r1{display:grid;grid-template-columns:1fr 110px;gap:8px}.xrow .r2{display:grid;grid-template-columns:1.25fr 1fr 40px;gap:8px;margin-top:8px;align-items:center}
 .xrow input[data-xf=amt]{text-align:right;font-weight:700}
-.xadd{display:grid;grid-template-columns:1fr 1fr;gap:8px}.xadd .full{grid-column:1/-1}.xadd .big input{font-size:1.4rem;font-weight:700}
+.xadd{display:grid;grid-template-columns:1.25fr 1fr;gap:8px}.xadd select,.xrow select{font-size:.9rem;padding-left:8px;padding-right:4px}.xadd .full{grid-column:1/-1}.xadd .big input{font-size:1.4rem;font-weight:700}
 .wxs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
 .wxd{flex:none;width:70px;text-align:center;background:var(--sand2);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;gap:2px;font-size:.82rem}
 .wxd .wi{font-size:1.6rem;line-height:1.2}.wxd small{color:var(--mute);font-size:.72rem}.wxd .pl{font-size:.66rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -394,11 +394,11 @@ function commitPacked(i){put("p:"+i.id,!!i.packed);changed()}
 function commitShop(r){const{name,qty,est,act,done,link,ord}=r;put("s:"+r.id,{name,qty,est,act,done:!!done,link:link||"",ord});changed()}
 function commitCfg(k,v){S[k]=v;put("c:"+k,v);changed()}
 function commitInfo(k,v){S.info[k]=!!v;put("n:"+k,!!v);changed()}
-function commitStay(h){const{kind,name,from,to,rate,extra,notes,km,ord,lat,lon}=h;put("h:"+h.id,{kind,name,from,to,rate,extra,notes,km:km||"",ord,lat:lat||"",lon:lon||""});changed()}
+function commitStay(h){const{kind,name,from,to,rate,extra,notes,km,ord,lat,lon}=h;put("h:"+h.id,{kind,name,from,to,rate,extra,notes,km:km||"",ord,lat:lat||"",lon:lon||"",paid:h.paid||""});changed()}
 function commitSpent(x){put("x:"+x.id,{amt:x.amt||"",note:x.note||"",cat:x.cat||"food",date:x.date||"",ord:x.ord});changed()}
 function commitAct(a){put("a:"+a.id,{name:a.name,date:a.date||"",time:a.time||"",place:a.place||"",cost:a.cost||"",notes:a.notes||"",booked:a.booked||"",ord:a.ord});changed()}
 function commitLeg(l){put("l:"+l.id,{name:l.name,km:l.km,ord:l.ord});changed()}
-function commitOther(o){put("o:"+o.id,{name:o.name,amt:o.amt,ord:o.ord});changed()}
+function commitOther(o){put("o:"+o.id,{name:o.name,amt:o.amt,paid:o.paid||"",ord:o.ord});changed()}
 function dropItem(i){rem("i:"+i.id);rem("p:"+i.id);changed()}
 function removeShop(r){rem("s:"+r.id);changed()}
 function markAllDirty(){for(const k in R)dirty(k)}
@@ -671,7 +671,7 @@ function vDashboard(){
  ${noPlan()?loadCard():""}
  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">🗓️ Where we stay</h3>${tl}
   <button class="btn alt sm" style="margin-top:10px" data-go="plan">Open plan</button></div>
- <button class="card tile" style="width:100%;margin-top:12px;text-align:left" data-fp="summary"><b>💰 ${fmtR(t.grand)}${bud?` of ${fmtR(bud)}`:""}</b><span>${S.spent.length?`Spent ${fmtR(spentTotals().tot)} so far · `:""}${t.nights} night${t.nights===1?"":"s"} · ${fmtN(t.kmTot)} km driving · ${bud?(t.grand>bud?`<span class="over">over budget by ${fmtR(t.grand-bud)}</span>`:`${fmtR(bud-t.grand)} left`):"tap for the finances"} →</span></button>
+ <button class="card tile" style="width:100%;margin-top:12px;text-align:left" data-fp="summary"><b>💰 ${fmtR(t.grand)}${bud?` of ${fmtR(bud)}`:""}</b><span>${tot_any()?`Spent ${fmtR(spentTotals().tot)} so far · `:""}${t.nights} night${t.nights===1?"":"s"} · ${fmtN(t.kmTot)} km driving · ${bud?(t.grand>bud?`<span class="over">over budget by ${fmtR(t.grand-bud)}</span>`:`${fmtR(bud-t.grand)} left`):"tap for the finances"} →</span></button>
  ${wxHomeCard()}
  ${S.acts.length?(()=>{const td=isoToday(),l=sortedActs(),up=l.filter(a=>!a.date||a.date>=td);const show=(up.length?up:l).slice(0,3);return`<button class="card tile" style="width:100%;margin-top:12px;text-align:left" data-pp="acts"><b style="font-size:1.1rem">🎟️ Coming up</b>${show.map(a=>`<span style="display:block;margin-top:6px"><b style="display:inline;font-size:.95rem;color:var(--char)">${esc(a.name||"Activity")}</b> · ${a.date?shortDate(a.date):"no date yet"}${a.time?" "+esc(a.time):""}</span>`).join("")}<span style="display:block;margin-top:6px">${S.acts.length} planned · tap to open →</span></button>`})():""}
  ${S.camping?`<button class="card tile" style="width:100%;margin-top:12px;text-align:left" data-go="camping"><b>⛺ Camping · ${s.pct}% packed</b><span>${s.essLeft.length?`${s.essLeft.length} essential items not packed yet`:"All essentials packed"} · tap to open →</span><div class="bar sm" style="margin-top:8px"><i style="width:${s.pct}%"></i></div></button>`:""}
@@ -913,6 +913,7 @@ function finStayHTML(h){
  return `<div class="card hcard" data-hid="${h.id}"><b>${(KINDS[h.kind]||"").split(" ")[0]} ${esc(stopName(h))}</b>
   <div style="color:var(--mute);font-size:.85rem;margin-top:2px">${shortDate(h.from)} → ${shortDate(h.to)}</div>
   <div class="hgrid"><label class="mini">Per night (R)<input data-hf="rate" inputmode="decimal" value="${esc(h.rate)}" placeholder="0"></label><label class="mini">Extra fees (R)<input data-hf="extra" inputmode="decimal" value="${esc(h.extra)}" placeholder="0"></label></div>
+  <label class="chk2" style="margin-top:8px"><input type="checkbox" data-hf="paid" ${h.paid?"checked":""}> Paid (counts as spent)</label>
   <div class="hsub" data-fin="1">${finSub(h)}</div></div>`;
 }
 function legHTML(l){
@@ -921,7 +922,7 @@ function legHTML(l){
 }
 function otherHTML(o){
  return `<div class="srow" data-oid="${o.id}" style="grid-template-columns:1fr 44px"><input class="sname" data-of="name" value="${esc(o.name)}" aria-label="Cost name"><button class="x" data-act="odel" aria-label="Delete ${esc(o.name)}">✕</button>
-  <div class="mins" style="grid-template-columns:1fr"><label class="mini">Amount (R)<input data-of="amt" inputmode="decimal" value="${esc(o.amt)}" placeholder="0"></label></div></div>`;
+  <div class="mins" style="grid-template-columns:1fr"><label class="mini">Amount (R)<input data-of="amt" inputmode="decimal" value="${esc(o.amt)}" placeholder="0"></label><label class="chk2" style="margin-top:6px"><input type="checkbox" data-of="paid" ${o.paid?"checked":""}> Paid (counts as spent)</label></div></div>`;
 }
 function loadCard(){
  return `<div class="card" style="margin-top:14px"><b>Plan the whole holiday</b><p style="margin:6px 0 12px;color:var(--mute)">Start with a suggested plan: camping at Victoria Bay 20–26 Dec, then a guest house in Knysna 26 Dec–1 Jan, with the driving between them and a list of other costs. Everything can be changed.</p><button class="btn" data-act="hload">Add suggested plan</button></div>`;
@@ -934,7 +935,8 @@ function connHTML(i,km){
  const c=chain(),r=c[i]&&c[i+1]&&hasLL(c[i])&&hasLL(c[i+1])?GEO.cache[pairKey(c[i],c[i+1])]:null;
  const d=r&&r.dur?{m:r.dur,est:false}:(num(km)?{m:num(km)/80*60,est:true}:null);
  const both=c[i]&&c[i+1]&&hasLL(c[i])&&hasLL(c[i+1]);
- return`<div class="conn ${num(km)?"":"warn"}">🚗 ${num(km)?fmtN(num(km))+" km":(both?"working out the distance…":"place both ends on the map to work out the distance")}${d?` · ${d.est?"about ":""}${fmtDur(d.m)}`:""}</div>`;
+ const isEst=!!(r&&r.est);
+ return`<div class="conn ${num(km)&&!isEst?"":"warn"}">🚗 ${num(km)?(isEst?"≈ ":"")+fmtN(num(km))+" km"+(isEst?" (estimate)":""):(both?"working out the distance…":"place both ends on the map to work out the distance")}${d?` · ${d.est?"about ":""}${fmtDur(d.m)}`:""}</div>`;
 }
 function tabStays(){
  sortStays();let prev=homeName();const t=holTotals();
@@ -988,18 +990,28 @@ function vPlan(){
 /* ---- spent so far ---- */
 const XCATS={stay:"🏕️ Stay",fuel:"⛽ Fuel",food:"🍽️ Food & other",act:"🎟️ Activities"};
 const isoToday=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function paidItems(){
+ const o=[];
+ S.stays.forEach(h=>{if(h.paid&&stayCost(h)>0)o.push({cat:"stay",amt:stayCost(h),note:stopName(h),date:h.from||"",tab:"stay"})});
+ S.others.forEach(x=>{if(x.paid&&num(x.amt)>0)o.push({cat:"food",amt:num(x.amt),note:x.name,date:"",tab:"costs"})});
+ S.acts.forEach(a=>{if(a.booked&&num(a.cost)>0)o.push({cat:"act",amt:num(a.cost),note:a.name,date:a.date||"",tab:"acts"})});
+ if(S.camping)S.shop.forEach(r=>{if(r.done&&num(r.act)>0)o.push({cat:"food",amt:num(r.act),note:r.name,date:"",tab:"shop"})});
+ return o;
+}
 function spentTotals(){
- const by={stay:0,fuel:0,food:0,act:0};let tot=0;
+ const by={stay:0,fuel:0,food:0,act:0};let tot=0;const auto=paidItems();
  S.spent.forEach(x=>{const a=num(x.amt);tot+=a;by[x.cat in by?x.cat:"food"]+=a});
+ auto.forEach(x=>{tot+=x.amt;by[x.cat]+=x.amt});
  const t=holTotals(),plan={stay:t.stays,fuel:t.fuel,food:t.other+t.shop,act:t.acts};
- const today=isoToday(),td=S.spent.filter(x=>x.date===today).reduce((a,x)=>a+num(x.amt),0);
- const ds=S.spent.map(x=>x.date).filter(Boolean).concat(S.stays.map(h=>h.from).filter(Boolean)).sort();
+ const today=isoToday(),td=S.spent.concat(auto.map(x=>({date:x.date,amt:x.amt}))).filter(x=>x.date===today).reduce((a,x)=>a+num(x.amt),0);
+ const ds=S.spent.concat(auto).map(x=>x.date).filter(Boolean).concat(S.stays.map(h=>h.from).filter(Boolean)).sort();
  const de=S.stays.map(h=>h.to).filter(Boolean).sort();
  let avg=0,perDay=null;
  if(ds.length){const a=dayN(ds[0]),n=dayN(today);const elapsed=Math.max(1,(n-a)+1);avg=tot/elapsed;
   if(de.length){const e=dayN(de[de.length-1]),left=e-n;if(left>0&&n>=a)perDay=(t.grand-tot)/left}}
  return{by,tot,plan,today:td,avg,perDay,grand:t.grand};
 }
+const tot_any=()=>S.spent.length||paidItems().length;
 function spentSummary(){
  const q=spentTotals(),pct=q.grand?Math.min(100,q.tot/q.grand*100):0,left=q.grand-q.tot;
  const rows=Object.keys(XCATS).map(k=>{const sp=q.by[k],pl=q.plan[k],ov=pl>0&&sp>pl;
@@ -1009,7 +1021,7 @@ function spentSummary(){
  <div class="kpi"><span>Planned total</span><b>${fmtR(q.grand)}</b></div>
  <div class="kpi"><span>${left<0?"Over plan by":"Still to spend"}</span><b class="${left<0?"over":""}">${fmtR(Math.abs(left))}</b></div>
  <div class="kpi"><span>Spent today</span><b>${fmtR(q.today)}</b></div>
- ${S.spent.length?`<div class="kpi"><span>Average per day so far</span><b>${fmtR(q.avg)}</b></div>`:""}
+ ${tot_any()?`<div class="kpi"><span>Average per day so far</span><b>${fmtR(q.avg)}</b></div>`:""}
  ${q.perDay!=null?`<div class="kpi"><span>Left per remaining day</span><b class="${q.perDay<0?"over":""}">${fmtR(q.perDay)}</b></div>`:""}
  <div style="margin-top:10px">${rows}</div>`;
 }
@@ -1027,7 +1039,8 @@ function tabSpent(){
   <label><span class="mini">Date</span><input type="date" name="date" value="${esc(ui.xdate||isoToday())}"></label>
   <button class="btn full" type="submit">Add expense</button></div></form>
  <div class="card" style="margin:12px 0" id="xSum">${spentSummary()}</div>
- <div id="xList">${h||`<div class="empty">Nothing logged yet.<br>Add what you spend as you go.</div>`}</div>`;
+ <div id="xList">${h||(paidItems().length?"":`<div class="empty">Nothing logged yet.<br>Add what you spend as you go.</div>`)}</div>
+ ${paidItems().length?`<div class="agr">✅ Ticked off in your plan</div><div class="card" id="xAuto">${paidItems().map(x=>`<div class="kpi"><span>${XCATS[x.cat].split(" ")[0]} ${esc(x.note||"Item")}${x.date?` <small style="color:var(--mute)">${esc(wxShort(x.date))}</small>`:""}</span><b>${fmtR(x.amt)}</b></div>`).join("")}<small style="color:var(--mute)">These count as spent automatically. Untick them in Stay, Costs, Activities or Shopping to remove them.</small></div>`:""}`;
 }
 
 /* ---- weather ---- */
@@ -1114,7 +1127,7 @@ function actCard(a){
   <div class="ahead"><input data-af="name" value="${esc(a.name)}" aria-label="Activity name" placeholder="Activity"><button class="x" data-act="adel" aria-label="Delete ${esc(a.name)}">✕</button></div>
   <div class="hgrid"><label class="mini">Date<input type="date" data-af="date" value="${esc(a.date)}"></label><label class="mini">Time (optional)<input type="time" data-af="time" value="${esc(a.time)}"></label></div>
   <label class="mini" style="margin-top:8px">Where<input data-af="place" value="${esc(a.place)}" placeholder="Place or address"></label>
-  <div class="hgrid"><label class="mini">Cost (R, whole group)<input data-af="cost" inputmode="decimal" value="${esc(a.cost)}" placeholder="0"></label><label class="chk2" style="align-self:end"><input type="checkbox" data-af="booked" ${a.booked?"checked":""}> Booked</label></div>
+  <div class="hgrid"><label class="mini">Cost (R, whole group)<input data-af="cost" inputmode="decimal" value="${esc(a.cost)}" placeholder="0"></label><label class="chk2" style="align-self:end"><input type="checkbox" data-af="booked" ${a.booked?"checked":""}> Booked / paid</label></div>
   <label class="mini" style="margin-top:8px">Notes<input data-af="notes" value="${esc(a.notes)}" placeholder="Booking ref, what to bring…"></label>
   ${a.place?`<a class="btn alt sm" style="margin-top:10px" href="${esc(mapsLink(a.place))}" target="_blank" rel="noopener">📍 Open in Google Maps</a>`:""}</div>`;
 }
@@ -1437,7 +1450,7 @@ function finSummary(){
  return `${rows.map(row).join("")}
  <div class="kpi" style="padding-top:12px"><span><b>Total holiday cost</b></span><b style="font-size:1.25rem">${fmtR(t.grand)}</b></div>
  ${t.nights?`<div class="kpi"><span>Average per night</span><b>${fmtR(t.grand/t.nights)}</b></div>`:""}${st}
- ${S.spent.length?`<div class="kpi hrow" data-fp="spent" role="button" tabindex="0"><span>💳 Spent so far</span><b>${fmtR(spentTotals().tot)} ›</b></div>`:""}${stayWarn(t)}`;
+ ${tot_any()?`<div class="kpi hrow" data-fp="spent" role="button" tabindex="0"><span>💳 Spent so far</span><b>${fmtR(spentTotals().tot)} ›</b></div>`:""}${stayWarn(t)}`;
 }
 function holFuel(){
  const t=holTotals();
@@ -1501,9 +1514,9 @@ function holEdit(t){
  if(t.dataset.xf){const el=t.closest("[data-xid]"),x=S.spent.find(y=>y.id===el.dataset.xid);if(!x)return;x[t.dataset.xf]=t.value;commitSpent(x);holRefresh();return}
  if(t.dataset.af){const el=t.closest("[data-aid]"),a=S.acts.find(x=>x.id===el.dataset.aid);if(!a)return;a[t.dataset.af]=t.type==="checkbox"?(t.checked?"1":""):t.value;commitAct(a);holRefresh();return}
  if(t.dataset.lk){const h=S.stays.find(x=>x.id===t.dataset.lk);if(!h)return;h.km=t.value;commitStay(h);holRefresh();return}
- if(t.dataset.hf){const el=t.closest("[data-hid]"),h=S.stays.find(x=>x.id===el.dataset.hid);if(!h)return;h[t.dataset.hf]=t.value;commitStay(h);const s=el.querySelector(".hsub");if(s)s.innerHTML=s.dataset.fin?finSub(h):staySub(h);holRefresh();return}
+ if(t.dataset.hf){const el=t.closest("[data-hid]"),h=S.stays.find(x=>x.id===el.dataset.hid);if(!h)return;h[t.dataset.hf]=t.type==="checkbox"?(t.checked?"1":""):t.value;commitStay(h);const s=el.querySelector(".hsub");if(s)s.innerHTML=s.dataset.fin?finSub(h):staySub(h);holRefresh();return}
  if(t.dataset.lf){const el=t.closest("[data-lid]"),l=S.legs.find(x=>x.id===el.dataset.lid);if(!l)return;l[t.dataset.lf]=t.value;commitLeg(l);holRefresh();return}
- if(t.dataset.of){const el=t.closest("[data-oid]"),o=S.others.find(x=>x.id===el.dataset.oid);if(!o)return;o[t.dataset.of]=t.value;commitOther(o);holRefresh()}
+ if(t.dataset.of){const el=t.closest("[data-oid]"),o=S.others.find(x=>x.id===el.dataset.oid);if(!o)return;o[t.dataset.of]=t.type==="checkbox"?(t.checked?"1":""):t.value;commitOther(o);holRefresh()}
 }
 function holDel(kind,el){
  const c={x:{a:S.spent,at:"xid",f:commitSpent},a:{a:S.acts,at:"aid",f:commitAct},h:{a:S.stays,at:"hid",f:commitStay},l:{a:S.legs,at:"lid",f:commitLeg},o:{a:S.others,at:"oid",f:commitOther}}[kind];
@@ -1525,7 +1538,7 @@ function holText(){
  if(S.acts.length){x+="\nACTIVITIES\n";sortedActs().forEach(a=>{x+=`${a.date?shortDate(a.date):"No date"}${a.time?" "+a.time:""}: ${a.name}${a.place?" ("+a.place+")":""}${num(a.cost)?", "+fmtR(num(a.cost)):""}\n`})}
  x+="\nDRIVING\n";t.route.forEach(l=>{x+=`${l.from} to ${l.to}: ${fmtN(l.km)} km\n`});
  x+=`Everyday driving: ${fmtN(t.dailyKm)} km\n`;S.legs.forEach(l=>{x+=`${l.name}: ${l.km||0} km\n`});
- x+=`Total ${fmtN(t.kmTot)} km, ${fmtN(t.litB)}-${fmtN(t.litW)} litres, ${fmtR(t.fuelBest)}-${fmtR(t.fuel)}\n\nBUDGET\nAccommodation ${fmtR(t.stays)}\nFuel ${fmtR(t.fuel)}\n${S.camping?`Camping shopping ${fmtR(t.shop)}\n`:""}Activities ${fmtR(t.acts)}\nOther costs ${fmtR(t.other)}\nTOTAL ${fmtR(t.grand)}${S.spent.length?`\nSPENT SO FAR ${fmtR(spentTotals().tot)}`:""}`;
+ x+=`Total ${fmtN(t.kmTot)} km, ${fmtN(t.litB)}-${fmtN(t.litW)} litres, ${fmtR(t.fuelBest)}-${fmtR(t.fuel)}\n\nBUDGET\nAccommodation ${fmtR(t.stays)}\nFuel ${fmtR(t.fuel)}\n${S.camping?`Camping shopping ${fmtR(t.shop)}\n`:""}Activities ${fmtR(t.acts)}\nOther costs ${fmtR(t.other)}\nTOTAL ${fmtR(t.grand)}${tot_any()?`\nSPENT SO FAR ${fmtR(spentTotals().tot)}`:""}`;
  return x;
 }
 function copyHol(){
@@ -1722,7 +1735,7 @@ window.addEventListener("offline",setStatus);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;if(ui.view==="dashboard")render(true)});
 window.addEventListener("appinstalled",()=>{deferredPrompt=null;toast("Installed!");render(true)});
-const APPV="v12";
+const APPV="v14";
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
  const had=!!navigator.serviceWorker.controller;let rl=false;
  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!rl){rl=true;location.reload()}});
