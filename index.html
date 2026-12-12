@@ -170,6 +170,12 @@ a{color:var(--forest2)}
 .geo .gr b{display:block}.geo .gr small{color:var(--mute)}.geo .gm{color:var(--mute);font-size:.88rem;margin-top:6px}
 .locrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;color:var(--mute)}
 .itl{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.itl:last-child{border:0}.itl .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--forest);color:#fff;text-align:center;font:700 .8rem/26px system-ui}.itl .n.h{background:var(--terra)}.itl .d{flex:1;min-width:0}.itl .d small{display:block;color:var(--mute)}.itl .k{white-space:nowrap;color:var(--forest);font-weight:700;align-self:center}
+.sug{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;background:var(--sand2)}
+.sug .sh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.sug .sc{font-size:1.2rem}.sug .sd{color:var(--forest);font-weight:600;margin:4px 0;font-size:.9rem}.sug .st{font-size:.9rem;line-height:1.4}.sug .ss{display:block;color:var(--mute);margin-top:4px;font-size:.72rem}
+.sug .sb{display:flex;gap:8px;align-items:center;margin-top:8px}.sug .added{color:var(--forest);font-weight:700}
+.sugh{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left}.sugh span{color:var(--mute);font-size:.85rem}
+.sga{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.sgn{display:block;color:var(--mute);font-size:.82rem;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font:inherit;font-size:.85rem;color:inherit}.chip.on{background:var(--forest);color:#fff;border-color:var(--forest)}
 /* spent + weather */
 #fPills{grid-template-columns:repeat(5,1fr);gap:4px}
 #fPills .hp{min-height:64px;font-size:.74rem;padding:6px 1px;gap:0}#fPills .hp small{font-size:.62rem}#fPills .hp .ic{font-size:1.05rem;line-height:1.2}
@@ -396,7 +402,7 @@ function commitCfg(k,v){S[k]=v;put("c:"+k,v);changed()}
 function commitInfo(k,v){S.info[k]=!!v;put("n:"+k,!!v);changed()}
 function commitStay(h){const{kind,name,from,to,rate,extra,notes,km,ord,lat,lon}=h;put("h:"+h.id,{kind,name,from,to,rate,extra,notes,km:km||"",ord,lat:lat||"",lon:lon||"",paid:h.paid||""});changed()}
 function commitSpent(x){put("x:"+x.id,{amt:x.amt||"",note:x.note||"",cat:x.cat||"food",date:x.date||"",ord:x.ord});changed()}
-function commitAct(a){put("a:"+a.id,{name:a.name,date:a.date||"",time:a.time||"",place:a.place||"",cost:a.cost||"",notes:a.notes||"",booked:a.booked||"",ord:a.ord});changed()}
+function commitAct(a){put("a:"+a.id,{name:a.name,date:a.date||"",time:a.time||"",place:a.place||"",cost:a.cost||"",notes:a.notes||"",booked:a.booked||"",sid:a.sid||"",ord:a.ord});changed()}
 function commitLeg(l){put("l:"+l.id,{name:l.name,km:l.km,ord:l.ord});changed()}
 function commitOther(o){put("o:"+o.id,{name:o.name,amt:o.amt,paid:o.paid||"",ord:o.ord});changed()}
 function dropItem(i){rem("i:"+i.id);rem("p:"+i.id);changed()}
@@ -1131,6 +1137,65 @@ function actCard(a){
   <label class="mini" style="margin-top:8px">Notes<input data-af="notes" value="${esc(a.notes)}" placeholder="Booking ref, what to bring…"></label>
   ${a.place?`<a class="btn alt sm" style="margin-top:10px" href="${esc(mapsLink(a.place))}" target="_blank" rel="noopener">📍 Open in Google Maps</a>`:""}</div>`;
 }
+/* ---- ideas for your stops (researched Dec 2026; prices are estimates for 2 adults, confirm before you go) ---- */
+const SUG_CATS={hike:"🥾 Hikes",beach:"🏖️ Beach",coffee:"☕ Coffee",market:"🧺 Markets",view:"🌅 Views",out:"🚤 Outings"};
+const SUG_AREAS={vic:"🏕️ Victoria Bay & Wilderness",kny:"🏡 Knysna & Sedgefield"};
+const SUG=[
+{id:"v-beach",a:"vic",c:"beach",n:"Victoria Bay beach & tidal pool",p:"Victoria Bay Beach, George",cost:"",t:"Small sheltered cove right at your camp. Calm water, a tidal pool, a jetty and beachfront cafés. Expect steps down to the sand. A reviewer says to leave the dog at home.",s:"Tripadvisor, Wilderness Locals"},
+{id:"v-wbeach",a:"vic",c:"beach",n:"Wilderness main beach & lagoon",p:"Wilderness Beach",cost:"",t:"Long wide beach with safe swimming. The Touw lagoon next to it is calm for paddling. Go early in December, it gets busy.",s:"Wilderness Locals"},
+{id:"v-point",a:"vic",c:"hike",n:"Vic Bay point walk",p:"Victoria Bay Beach, George",cost:"",t:"Short free walk along the cove to the point. Good for sunrise or sunset. Stay on the path, and keep off the rocks when the sea is big.",s:"garden-route-info.co.za"},
+{id:"v-kf",a:"vic",c:"hike",n:"Half-Collared Kingfisher Trail (waterfall)",p:"Ebb and Flow Rest Camp, Wilderness",cost:126,e:"Park fee R63 each (SA resident, from 1 Nov 2026)",t:"7.2 km, 3 to 4 hours, forest and boardwalks to a waterfall. Pay the park fee at the Ebb & Flow office. Bring your ID. The park is card-only, with no cash. The Touw floods fast, so ask at the office that the trail is open.",s:"SANParks fees via Cape Tourism; Garden Route Adventure Guide"},
+{id:"v-bh",a:"vic",c:"hike",n:"Brown-Hooded Kingfisher Trail (easy)",p:"Ebb and Flow Rest Camp, Wilderness",cost:126,e:"Park fee R63 each (SA resident)",t:"About 5 km, one of the easiest walks in the Wilderness park. Good for a relaxed morning. Same park fee as above, which covers the whole day.",s:"SafariNow; SANParks fees via Cape Tourism"},
+{id:"v-moa",a:"vic",c:"view",n:"Map of Africa viewpoint",p:"Map of Africa View Point, Wilderness",cost:"",t:"Free lookout over the Kaaimans River, which loops into the shape of Africa. Quick stop on the N2, best in morning or late-afternoon light.",s:"Wilderness Beach House; Expedia"},
+{id:"v-dolphin",a:"vic",c:"view",n:"Dolphin Point lookout",p:"Dolphin Point, Wilderness",cost:"",t:"Free clifftop lookout two minutes off the N2, and a good place to watch for dolphins.",s:"Garden Route Stays"},
+{id:"v-green",a:"vic",c:"coffee",n:"The Green Shed Coffee Roastery",p:"The Green Shed Coffee Roastery, Wilderness",cost:150,e:"Rough guess for 2 coffees and a bite",t:"Local roastery with a deck and home-baked cakes. Opening hours change over the festive season, so check before you go.",s:"Wanderlog; Airbnb local tips"},
+{id:"v-commonage",a:"vic",c:"coffee",n:"The Commonage (Wilderness)",p:"The Commonage, 362 Waterside Road, Wilderness",cost:150,e:"Rough guess for 2 coffees",t:"Simple good coffee on Waterside Road, using beans from Sugarbird Roastery in George.",s:"magazine.coffee"},
+{id:"v-pause",a:"vic",c:"coffee",n:"Pause Coffee Roastery",p:"Pause Coffee Roastery, Timberlake Village, Wilderness",cost:150,e:"Rough guess for 2 coffees",t:"Specialty roastery at Timberlake Village, between Wilderness and Sedgefield. It's a good stop on the way to Knysna.",s:"magazine.coffee"},
+{id:"v-redberry",a:"vic",c:"coffee",n:"Redberry Farm (Red Shed Coffee & Berry Bar)",p:"Redberry Farm, George",cost:"",t:"Strawberry farm near Vic Bay with a coffee and berry bar. Its Let's Love Local gift market is listed from 12 Dec to 2 Jan, 9:00 to 16:00.",s:"Knysna N2RS markets list; SA-Venues"},
+{id:"v-sunday",a:"vic",c:"market",n:"Sunday Funday Market, Milkwood Village",p:"Milkwood Village, Wilderness",date:"2026-12-20",cost:"",t:"Sundays 10:00 to 15:00 in Wilderness, free entry (from the 2026 events calendar). It lands on your arrival day, so it's a nice first outing once the tent is up.",s:"George municipality events calendar 2026"},
+{id:"v-outeniqua",a:"vic",c:"market",n:"Outeniqua Farmers Market (George)",p:"Outeniqua Farmers Market, George",cost:"",t:"Biggest market in the area, about 4 km from Vic Bay. Saturdays 8:00 to 14:00. Your only Saturday while camping is 26 Dec (Boxing Day), so confirm it's trading.",s:"First Car Rental; Lekkeslaap"},
+{id:"v-surf",a:"vic",c:"out",n:"Surf lesson at Vic Bay",p:"New Wave Village, 2 Victoria Bay Road, Victoria Bay",cost:1600,e:"About US$45 each, rough rand estimate. Confirm the price",t:"1 hr 15 min lesson with local instructors, meeting at New Wave Village. Vic Bay is known for its long right-hand wave.",s:"Expedia (Surfends)"},
+{id:"k-mkt-wild",a:"kny",c:"market",n:"Wild Oats Farmers Market (Sedgefield)",p:"Wild Oats Community Farmers Market, Sedgefield",date:"2026-12-26",time:"08:00",cost:"",t:"Saturdays 7:30 to 12:00 in summer, right on your route from Vic Bay to Knysna. Good breakfast, coffee and fresh bread. It's Boxing Day, so confirm.",s:"Visit Knysna; Tripadvisor"},
+{id:"k-mkt-scarab",a:"kny",c:"market",n:"Scarab Village craft market (Sedgefield)",p:"Scarab Village, Sedgefield",date:"2026-12-26",cost:"",t:"Arts and crafts, Saturdays 8:00 to 13:00. Easy second stop after Wild Oats. Confirm Boxing Day trading.",s:"Visit Knysna"},
+{id:"k-mkt-village",a:"kny",c:"market",n:"Village Cafe Saturday Market (Knysna)",p:"Village Cafe, Waterfront Drive, Knysna",date:"2026-12-26",cost:"",t:"Saturdays 9:00 to 15:00, close to town. Confirm Boxing Day trading.",s:"Knysna N2RS markets list"},
+{id:"k-mkt-mosaic",a:"kny",c:"market",n:"Mosaic Market (seasonal Wednesdays)",p:"Mosaic Market, Sedgefield",date:"2026-12-30",cost:"",t:"Opens seasonally on Wednesdays from 8:00 to 12:00. Check their page to confirm it's running.",s:"Visit Knysna"},
+{id:"k-brenton",a:"kny",c:"beach",n:"Brenton-on-Sea beach",p:"Brenton-on-Sea Beach, Knysna",cost:"",t:"Blue Flag, a 5 km sweep of sand that's great for long walks, and one of the best spots for sunset.",s:"Knysna Municipality; Beautiful Knysna Villas"},
+{id:"k-buffalo",a:"kny",c:"beach",n:"Buffalo Bay beach",p:"Buffalo Bay Beach, Knysna",cost:"",t:"Blue Flag and safe swimming, and the busiest beach in summer. Get there early to find parking.",s:"Knysna Municipality; Knysna Plett Herald"},
+{id:"k-noetzie",a:"kny",c:"beach",n:"Noetzie beach (castles)",p:"Noetzie Beach, Knysna",cost:"",t:"Quiet picnic beach below the castles, 10 minutes from town. The sea is rough, so don't plan on swimming.",s:"Wanderlog; Beautiful Knysna Villas"},
+{id:"k-bollard",a:"kny",c:"beach",n:"Bollard Bay, Leisure Isle (lagoon beach)",p:"Bollard Bay Beach, Leisure Island, Knysna",cost:"",t:"Shallow, calm lagoon water. Handy if the ocean is rough.",s:"Ultimate Travel Guide"},
+{id:"k-elephant",a:"kny",c:"hike",n:"Elephant Walk, Diepwalle forest",p:"Diepwalle Forest Station, Knysna",cost:"",e:"Small permit fee. Sources differ, so confirm at the station",t:"7, 8 or 9 km loops in the forest, about 3 hours. The elephants are almost never seen. Permits come from Diepwalle Forest Station, with a self-issue box when it's closed. Trails open 6:00 to 18:00.",s:"Visit Garden Route & Klein Karoo; Tripadvisor"},
+{id:"k-terblans",a:"kny",c:"hike",n:"Terblans Nature Walk",p:"Grootdraai picnic site, Gouna, Knysna",cost:"",t:"6.5 km circle, about 3 hours, with a swimming spot at Grootdraai. Free, with a self-issue permit at the start. Watch for slip-paths and stay on the bushpig markers.",s:"SA-Venues; Garden Route Adventure Guide"},
+{id:"k-heads-walk",a:"kny",c:"hike",n:"Knysna Heads viewpoint walk",p:"Knysna Heads Eastern Head View Point",cost:"",t:"Short easy loop of about 2 km from the parking area, and free. A longer loop of about 9.5 km also exists. Parking is limited, so go early.",s:"Komoot; Wanderlog"},
+{id:"k-buffalo-trail",a:"kny",c:"hike",n:"Buffalo Bay trail (Goukamma)",p:"Goukamma Nature Reserve, Buffalo Bay",cost:"",t:"Easy 4 km walk with ocean views and fynbos. The reserve may charge an entry fee, so confirm.",s:"Wanderlust Movement"},
+{id:"k-heads",a:"kny",c:"view",n:"Knysna Heads (Eastern Head lookout)",p:"Knysna Heads Eastern Head View Point",cost:"",t:"Free lookout over the lagoon, the sea and the Outeniqua mountains. It's beautiful in late afternoon.",s:"Africa Safari Trips; Wanderlog"},
+{id:"k-eastcafe",a:"kny",c:"coffee",n:"East Head Café",p:"East Head Cafe, Knysna Heads",cost:150,e:"Rough guess for 2 coffees and a bite",t:"Un-fussy café on the rocks of the Eastern Head with one of Knysna's best views. Combine it with the Heads lookout.",s:"SA-Venues"},
+{id:"k-trinity",a:"kny",c:"coffee",n:"Trinity Premium Coffee Co.",p:"Trinity Premium Coffee Co, Knysna",cost:150,e:"Rough guess for 2 coffees",t:"Often named the best coffee in town, with a chic industrial look.",s:"Wanderlog reviews"},
+{id:"k-snobs",a:"kny",c:"coffee",n:"Snobs Coffee Roastery",p:"Snobs Coffee Roastery, Oaks on Main, Knysna",cost:150,e:"Rough guess for 2 coffees",t:"Tranquil old-world courtyard right in the middle of town.",s:"Wanderlog"},
+{id:"k-ile",a:"kny",c:"coffee",n:"île de pain, Thesen Island",p:"ile de pain, Thesen Island, Knysna",cost:150,e:"Rough guess for coffee and pastries",t:"Famous artisan bakery and breakfast spot. Pair it with a walk round Thesen Island.",s:"SA-Venues; Airbnb local tips"},
+{id:"k-headsup",a:"kny",c:"coffee",n:"Heads Up Coffee & Co.",p:"Heads Up Coffee and Co, Knysna",cost:150,e:"Rough guess for 2 coffees",t:"At the end of Long Street, where the lagoon cruises board. Good before or after a cruise.",s:"Expedia (cruise meeting point)"},
+{id:"k-cruise",a:"kny",c:"out",n:"Knysna lagoon cruise to the Heads",p:"Thesen Island Harbour Town, Knysna",cost:1000,e:"About US$30 each for a 75-minute cruise, rough rand estimate. Confirm the price",t:"75-minute guided cruise from Thesen Island out to the Heads. Sunset cruises are about 90 minutes. Book ahead in the festive season.",s:"Expedia (Knysna Boat Charters, Ocean Sailing Charters)"},
+{id:"k-feather",a:"kny",c:"out",n:"Featherbed Nature Reserve (ferry + 4x4)",p:"Featherbed Nature Reserve, Knysna",cost:1100,e:"About R550 each (2026 guide). Other sources list R375 to R1200",t:"Ferry over the lagoon, then a 4x4 up the Western Head. Advance booking is required and it's busier in December. It also gets mixed reviews on value.",s:"Discover South Africa; Frommer's; Klarna Trips"}
+];
+const sugAdded=s=>S.acts.some(a=>a.sid===s.id||(a.name||"").trim().toLowerCase()===s.n.toLowerCase());
+function sugCard(s){
+ const added=sugAdded(s);
+ return`<div class="sug"><div class="sh"><b>${esc(s.n)}</b><span class="sc">${esc(SUG_CATS[s.c].split(" ")[0])}</span></div>
+ <div class="sd">${s.date?`📅 ${esc(longDate(s.date))}${s.time?` · ${esc(s.time)}`:""} · `:""}${s.cost===""?(s.e?esc(s.e):"Free or pay as you go"):`≈ ${fmtR0(s.cost)} for two${s.e?` <small>(${esc(s.e)})</small>`:""}`}</div>
+ <div class="st">${esc(s.t)}</div><small class="ss">Source: ${esc(s.s)}</small>
+ <div class="sb"><a class="btn alt sm" href="${esc(mapsLink(s.p))}" target="_blank" rel="noopener">📍 Map</a>${added?`<span class="added">✓ In your plan</span>`:`<button type="button" class="btn sm" data-act="sugadd" data-id="${esc(s.id)}">＋ Add</button>`}</div></div>`;
+}
+function sugHTML(){
+ const ar=ui.sa||"vic",cat=ui.sc||"all",open=ui.sugOpen!==false;
+ const list=SUG.filter(s=>s.a===ar&&(cat==="all"||s.c===cat));
+ const cats=["all"].concat(Object.keys(SUG_CATS).filter(k=>SUG.some(s=>s.a===ar&&s.c===k)));
+ return`<div class="card" id="sugBox"><button type="button" class="sugh" data-act="sugtoggle"><b>💡 Ideas for your stops</b><span>${open?"Hide ▴":"Show ▾"}</span></button>
+ ${open?`<p class="sgn">Hiking, coffee, markets and beaches, picked for your dates. Tap ＋ Add to put one in your plan. Prices are estimates for two adults, so confirm before you go.</p>
+ <div class="sga">${Object.entries(SUG_AREAS).map(([k,l])=>`<button type="button" class="chip ${ar===k?"on":""}" data-act="sugarea" data-v="${k}">${l}</button>`).join("")}</div>
+ <div class="sga">${cats.map(k=>`<button type="button" class="chip ${cat===k?"on":""}" data-act="sugcat" data-v="${k}">${k==="all"?"All":SUG_CATS[k]}</button>`).join("")}</div>
+ ${list.map(sugCard).join("")||`<div class="empty">Nothing here yet.</div>`}
+ <small class="sgn">Researched 12 Dec 2026 from public listings. Opening days over Christmas and New Year can change. Wilderness park fees are the 2026/27 rate from 1 Nov 2026. No New Year's Eve events were found published for Knysna, so check Visit Knysna's what's-on page closer to the date.</small>`:""}</div>`;
+}
+
 function tabActs(){
  const list=sortedActs();let h="",cur=null;
  list.forEach(a=>{const g=a.date||"none";if(g!==cur){cur=g;h+=`<div class="agr">${a.date?esc(longDate(a.date)):"No date yet"}</div>`}h+=actCard(a)});
@@ -1139,7 +1204,9 @@ function tabActs(){
  <form class="card sadd" data-form="act"><label class="full"><span class="mini">Add an activity</span><input name="name" required placeholder="e.g. Boat trip, Tsitsikamma hike"></label>
   <label><span class="mini">Date</span><input type="date" name="date" value="${esc(ui.actDate||"")}"></label><label><span class="mini">Time</span><input type="time" name="time"></label>
   <button class="btn full" type="submit">Add to the plan</button></form>
- <div id="aList">${h||`<div class="empty">No activities yet.<br>Add something you'd like to do.</div>`}</div>
+ ${sugHTML()}
+ <div class="agr" style="margin-top:14px">Your activities</div>
+ <div id="aList">${h||`<div class="empty">No activities yet.<br>Add something you'd like to do, or pick from the ideas above.</div>`}</div>
  ${list.length?`<div class="card"><div class="kpi" style="border:0"><span><b>Total activities</b></span><b id="aTot">${fmtR(t.acts)}</b></div></div>`:""}`;
 }
 function dayPanelHTML(){
@@ -1655,6 +1722,12 @@ document.addEventListener("click",e=>{
   case"ldel":holDel("l",el);break;
   case"adel":holDel("a",el);break;
   case"xdel":holDel("x",el);break;
+  case"sugtoggle":ui.sugOpen=ui.sugOpen===false;render(true);break;
+  case"sugarea":ui.sa=el.dataset.v;ui.sc="all";render(true);break;
+  case"sugcat":ui.sc=el.dataset.v;render(true);break;
+  case"sugadd":{const g=SUG.find(x=>x.id===el.dataset.id);if(!g||sugAdded(g))break;
+   const a={id:uid(),sid:g.id,name:g.n,date:g.date||"",time:g.time||"",place:g.p,cost:g.cost===""?"":String(g.cost),notes:(g.e?g.e+". ":"")+"Check hours and price before you go.",booked:"",ord:Date.now()};
+   S.acts.push(a);commitAct(a);render(true);toast(`Added “${g.n}”`);break}
   case"actadd":ui.actDate=el.dataset.date;ui.pp="acts";if(ui.view!=="plan"){go("plan");break}render();window.scrollTo(0,0);break;
   case"odel":holDel("o",el);break;
   case"hload":holLoad();break;
@@ -1735,7 +1808,7 @@ window.addEventListener("offline",setStatus);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;if(ui.view==="dashboard")render(true)});
 window.addEventListener("appinstalled",()=>{deferredPrompt=null;toast("Installed!");render(true)});
-const APPV="v14";
+const APPV="v15";
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
  const had=!!navigator.serviceWorker.controller;let rl=false;
  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!rl){rl=true;location.reload()}});
