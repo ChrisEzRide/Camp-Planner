@@ -170,6 +170,23 @@ a{color:var(--forest2)}
 .geo .gr b{display:block}.geo .gr small{color:var(--mute)}.geo .gm{color:var(--mute);font-size:.88rem;margin-top:6px}
 .locrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;color:var(--mute)}
 .itl{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.itl:last-child{border:0}.itl .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--forest);color:#fff;text-align:center;font:700 .8rem/26px system-ui}.itl .n.h{background:var(--terra)}.itl .d{flex:1;min-width:0}.itl .d small{display:block;color:var(--mute)}.itl .k{white-space:nowrap;color:var(--forest);font-weight:700;align-self:center}
+/* search + picker */
+.gbox{border:1px solid var(--line);background:var(--sand2);border-radius:12px;padding:10px;margin-top:8px}
+.gsrch{display:flex;gap:6px}.gsrch input{flex:1;min-width:0}
+.gtools{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.gtip{color:var(--mute);font-size:.8rem;margin-top:8px}
+.conn{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--forest);font-weight:650;font-size:.9rem;padding:2px 0 10px}
+.conn:before,.conn:after{content:"";flex:1;border-top:2px dashed var(--line)}
+.conn.warn{color:var(--terra)}
+.lgrow{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}.lgrow:last-child{border:0}
+.lgrow span{font-size:.92rem}.lgrow input{text-align:right}
+#pickOv{position:fixed;inset:0;z-index:300;background:var(--cream);display:flex}
+#pickOv .pk{display:flex;flex-direction:column;width:100%;height:100%;padding-top:env(safe-area-inset-top)}
+#pickOv .pkh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--forest);color:#fff}
+#pickOv .pks,#pickOv .pkf{display:flex;gap:8px;padding:8px 12px;background:var(--cream)}
+#pickOv .pks input,#pickOv .pkf input{flex:1;min-width:0}
+#pickOv #pkmap{flex:1;min-height:0;background:var(--sand2)}
+#pickOv .pkf{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 /* home */
 .tl{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}.tl:last-child{border:0}
 .tl .ic{font-size:1.4rem;flex:none;width:34px;text-align:center}.tl b{display:block}.tl small{color:var(--mute)}
@@ -837,10 +854,10 @@ function stayWarn(t){
  if(t.span&&d<0)return `<div class="notice" style="margin:10px 0">⚠️ Some stays overlap by ${-d} night${d<-1?"s":""}. Check the dates.</div>`;
  return "";
 }
-function routeList(t){
+function routeList(t,noLegs){
  if(!S.stays.length)return `<p style="color:var(--mute);margin:0">Add your stays and the route will show here.</p>`;
  const ln=(l,v,b)=>`<div class="hline"><span>${b?`<b>${l}</b>`:l}</span><b>${v}</b></div>`;
- return t.route.map(l=>ln(`${esc(l.from)} → ${esc(l.to)}`,`${fmtN(l.km)} km`)).join("")+
+ return(noLegs?ln("Route to your stops and home",`${fmtN(t.routeKm)} km`):t.route.map(l=>ln(`${esc(l.from)} → ${esc(l.to)}`,`${fmtN(l.km)} km`)).join(""))+
   ln("Everyday driving",`${fmtN(t.dailyKm)} km`)+
   (t.extraKm?ln("Day trips and extra drives",`${fmtN(t.extraKm)} km`):"")+
   ln("Total driving",`${fmtN(t.kmTot)} km`,1)+
@@ -879,9 +896,15 @@ function loadCard(){
 const noPlan=()=>!S.stays.length&&!S.legs.length&&!S.others.length;
 
 /* ---- Plan tab ---- */
+const fmtDur=m=>{m=Math.round(m);const h=Math.floor(m/60),mm=m%60;return h?`${h} h${mm?" "+mm+" min":""}`:`${mm} min`};
+function connHTML(i,km){
+ const c=chain(),r=GEO.cache[chainKey(c)];
+ const d=r&&r.dur&&r.dur[i]!=null?{m:r.dur[i],est:false}:(num(km)?{m:num(km)/80*60,est:true}:null);
+ return`<div class="conn ${num(km)?"":"warn"}">🚗 ${num(km)?fmtN(num(km))+" km":"distance not set"}${d?` · ${d.est?"about ":""}${fmtDur(d.m)}`:""}</div>`;
+}
 function tabStays(){
  sortStays();let prev=homeName();const t=holTotals();
- const cards=S.stays.map(h=>{const c=stayHTML(h,prev);prev=stopName(h);return c}).join("");
+ const cards=S.stays.map((h,i)=>{const c=connHTML(i,h.km)+stayHTML(h,prev);prev=stopName(h);return c}).join("")+(S.stays.length?connHTML(S.stays.length,S.backKm)+`<div class="card"><div class="kpi" style="border:0"><span>🏠 Back to <b>${esc(homeName())}</b></span><b>${fmtN(t.kmTot)} km in total</b></div><button type="button" class="btn alt sm" data-pp="driving" style="margin-top:6px">Driving details</button></div>`:"");
  return `${noPlan()?loadCard():""}${stayWarn(t)}
  <div class="card" style="margin-bottom:12px"><label class="mini">Where you start and finish<input data-hs="home" value="${esc(S.home)}" placeholder="e.g. Jeffreys Bay"></label>
   <div class="locrow"><span>${hasLL({lat:S.homeLat,lon:S.homeLon})?"📍 On the map":"No map location yet"}</span><button type="button" class="btn alt sm" data-act="geofind" data-t="home">📍 ${hasLL({lat:S.homeLat,lon:S.homeLon})?"Change":"Find"} on map</button></div>
@@ -894,18 +917,33 @@ function tabStays(){
   <button class="btn alt sm" type="submit" data-mode="plain" style="align-self:end">Add without map</button>
   <div class="geo full" data-geo="new">${geoPanel("new")}</div></form>`;
 }
+function baseOpts(){
+ sortStays();const o=[`<option value="home">${esc(homeName())}</option>`].concat(S.stays.map(h=>`<option value="${h.id}">${esc(stopName(h))}</option>`));
+ return`<label class="full"><span class="mini">Driving from</span><select name="base">${o.join("")}</select></label>`;
+}
+function legsEditor(){
+ sortStays();if(!S.stays.length)return`<p style="color:var(--mute);margin:0">Add your stops first and the legs of the trip will show here.</p>`;
+ let prev=homeName();
+ const rows=S.stays.map(h=>{const r=`<div class="lgrow"><span>${esc(prev)} → <b>${esc(stopName(h))}</b></span><input data-lk="${h.id}" inputmode="decimal" value="${esc(h.km)}" placeholder="km" aria-label="Distance to ${esc(stopName(h))} in km"></div>`;prev=stopName(h);return r});
+ rows.push(`<div class="lgrow"><span>${esc(prev)} → <b>${esc(homeName())}</b></span><input data-hs="backKm" inputmode="decimal" value="${esc(S.backKm)}" placeholder="km" aria-label="Distance home in km"></div>`);
+ return rows.join("");
+}
 function tabDriving(){
  const t=holTotals();let last=homeName();sortStays();if(S.stays.length)last=stopName(S.stays[S.stays.length-1]);
  return `<div class="ghead" style="margin-top:4px"><span>Your route</span><small id="hKm">${fmtN(t.kmTot)} km</small></div>
- <div class="card" id="hRoute">${routeList(t)}</div>
- <p style="color:var(--mute);font-size:.8rem;margin:6px 2px">The distance to each stay is on the Stays tab. Check distances on Google Maps.</p>
- ${S.stays.length?`<div class="card" style="margin-bottom:12px"><label class="mini">Drive home: ${esc(last)} → ${esc(homeName())} (km)<input data-hs="backKm" inputmode="decimal" value="${esc(S.backKm)}" placeholder="0"></label></div>`:""}
+ <div class="card"><div id="hLegs0">${legsEditor()}</div>
+  <div class="mapNote" style="color:var(--mute);font-size:.82rem;margin-top:8px">${esc(GEO.msg)}</div>
+  <div class="gtools"><button type="button" class="btn alt sm" data-act="recalc">↻ Recalculate from the map</button><button type="button" class="btn alt sm" data-pp="stays">Change stops</button></div></div>
+ <div class="card" id="hRoute" style="margin-top:12px">${routeList(t,true)}</div>
  <div class="card"><label class="mini">Everyday driving (km per day)<input data-hs="dailyKm" inputmode="decimal" value="${esc(S.dailyKm)}"></label>
   <p style="color:var(--mute);font-size:.8rem;margin:8px 0 0">For the small trips you don't plan: shops, beach, restaurants.</p></div>
  <div class="ghead"><span>Day trips and extra drives</span><small>${fmtN(t.extraKm)} km</small></div>
  <div id="hLegs">${S.legs.map(legHTML).join("")}</div>
- <form class="card sadd" data-form="leg"><label class="full"><span class="mini">Add a planned drive (the whole return trip)</span><input name="name" required placeholder="e.g. Day trip to Plettenberg Bay"></label>
-  <label><span class="mini">Distance (km)</span><input name="km" inputmode="decimal" placeholder="0"></label><button class="btn" type="submit" style="align-self:end">Add</button></form>`;
+ <form class="card sadd" data-form="leg"><label class="full"><span class="mini">Add a day trip or extra drive</span><input name="name" required placeholder="e.g. Plettenberg Bay"></label>
+  ${baseOpts()}
+  <label><span class="mini">Or type the distance, whole return trip (km)</span><input name="km" inputmode="decimal" placeholder="0"></label><button class="btn" type="submit" style="align-self:end">Add</button>
+  <button class="btn alt full" type="button" data-act="geofind" data-t="leg">🔍 Find the place and work out the distance</button>
+  <div class="geo full" data-geo="leg">${geoPanel("leg")}</div></form>`;
 }
 function vPlan(){
  return `<h2 style="margin-top:18px">Plan</h2>
@@ -928,36 +966,127 @@ async function getJSON(url,ms){
  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),ms||12000);
  try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(to)}
 }
-async function geocode(q){
- const base="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q="+encodeURIComponent(q);
- let r=await getJSON(base+"&countrycodes=za");
- if(!r.length)r=await getJSON(base);
+function parseLL(q){
+ q=String(q||"");
+ let m=/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(q)||/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/.exec(q)||/[?&](?:q|ll|query)=(-?\d{1,2}\.\d+)(?:,|%2C)(-?\d{1,3}\.\d+)/.exec(q)||/^\s*(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)\s*$/.exec(q);
+ if(!m)return null;const la=+m[1],lo=+m[2];
+ return Math.abs(la)<=90&&Math.abs(lo)<=180?{lat:la.toFixed(5),lon:lo.toFixed(5)}:null;
+}
+async function nomSearch(q,za){
+ const r=await getJSON("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=0&q="+encodeURIComponent(q)+(za?"&countrycodes=za":""));
  return r.map(x=>{const parts=String(x.display_name||"").split(",").map(z=>z.trim());return{name:parts[0]||q,sub:parts.slice(1,4).join(", "),lat:(+x.lat).toFixed(5),lon:(+x.lon).toFixed(5)}});
+}
+async function photonSearch(q){
+ const j=await getJSON("https://photon.komoot.io/api/?limit=6&lat=-33.5&lon=24&q="+encodeURIComponent(q));
+ return(j.features||[]).map(f=>{const p=f.properties||{},c=f.geometry.coordinates;const st=[p.street,p.housenumber].filter(Boolean).join(" ");
+  return{name:p.name||st||q,sub:[p.name&&st?st:"",p.city||p.district||p.county,p.state,p.country].filter(Boolean).join(", "),lat:(+c[1]).toFixed(5),lon:(+c[0]).toFixed(5)}});
+}
+async function geocode(q){
+ const ll=parseLL(q);
+ if(ll)return{res:[{name:"Pinned location",sub:`${ll.lat}, ${ll.lon}`,lat:ll.lat,lon:ll.lon}]};
+ const out=[],seen=new Set();let note="",net=0,fails=0;
+ const add=l=>l.forEach(r=>{const k=r.lat+","+r.lon;if(!seen.has(k)){seen.add(k);out.push(r)}});
+ const tryF=async f=>{try{net++;add(await f())}catch(e){fails++}};
+ await tryF(()=>nomSearch(q,true));
+ if(out.length<3)await tryF(()=>photonSearch(q));
+ if(!out.length){
+  const parts=q.split(",").map(x=>x.trim()).filter(Boolean);
+  for(let i=1;i<parts.length&&i<=3&&!out.length;i++){
+   const sub=parts.slice(i).join(", ");await tryF(()=>nomSearch(sub,true));
+   if(out.length)note=`Couldn't find the exact address, so these are the closest matches for “${sub}”. Use Pick on map to place the pin exactly.`;
+  }
+ }
+ if(!out.length&&net&&fails>=net)throw new Error("net");
+ return{res:out,note};
 }
 function geoPanel(t){
  const g=ui.geo;if(!g||g.t!==t)return"";
- if(g.busy)return`<div class="gm">Searching…</div>`;
- if(g.err)return`<div class="gm">${esc(g.err)}</div>`;
- if(!g.res.length)return`<div class="gm">No places found. Try a different spelling.</div>`;
- return g.res.map((r,i)=>`<button type="button" class="gr" data-act="geopick" data-t="${esc(t)}" data-i="${i}"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></button>`).join("");
+ let body="";
+ if(g.busy)body=`<div class="gm">Searching…</div>`;
+ else if(g.err)body=`<div class="gm">${esc(g.err)}</div>`;
+ else if(g.res){
+  body=(g.note?`<div class="gm">${esc(g.note)}</div>`:"")+(g.res.length?g.res.map((r,i)=>`<button type="button" class="gr" data-act="geopick" data-t="${esc(t)}" data-i="${i}"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></button>`).join(""):`<div class="gm">No places found. Try just the town or suburb, or use Pick on map.</div>`);
+ }
+ return`<div class="gbox"><div class="gsrch"><input data-gq="${esc(t)}" value="${esc(g.q||"")}" placeholder="Place, address, or coordinates" enterkeyhint="search" autocapitalize="words"><button type="button" class="btn sm" data-act="geogo" data-t="${esc(t)}">Search</button></div>
+  <div class="gtools"><button type="button" class="btn alt sm" data-act="geomap" data-t="${esc(t)}">🗺️ Pick on map</button><button type="button" class="btn alt sm" data-act="geome" data-t="${esc(t)}">📡 My location</button><button type="button" class="btn alt sm" data-act="geoclose" data-t="${esc(t)}">Close</button></div>
+  ${body}<div class="gtip">Tip: try the town name, a street address, coordinates like -34.05, 24.91, or paste a full Google Maps link.</div></div>`;
 }
-function showGeo(){const e=document.querySelector(`[data-geo="${ui.geo&&ui.geo.t}"]`);if(e)e.innerHTML=geoPanel(ui.geo.t)}
+function showGeoClear(t){const e=document.querySelector(`[data-geo="${CSS.escape(t)}"]`);if(e)e.innerHTML=""}
+function showGeo(){const t=ui.geo&&ui.geo.t;const e=t&&document.querySelector(`[data-geo="${CSS.escape(t)}"]`);if(e)e.innerHTML=geoPanel(t)}
+function openGeo(t,q,go){ui.geo={t,q:q||"",res:null};showGeo();if(go&&(q||"").trim())geoFind(t,q);else{const i=document.querySelector(`[data-gq="${CSS.escape(t)}"]`);if(i)i.focus()}}
 async function geoFind(t,q){
  q=(q||"").trim();
- if(!q){toast("Type a place name first");return}
- ui.geo={t,busy:true,res:[]};showGeo();
- try{const res=await geocode(q);ui.geo={t,res}}catch(e){ui.geo={t,res:[],err:navigator.onLine===false?"No internet. Searching places needs a connection.":"Couldn't search just now. Check your internet and try again."}}
+ if(!q){toast("Type a place or address first");return}
+ ui.geo={t,q,busy:true};showGeo();
+ try{const r=await geocode(q);ui.geo={t,q,res:r.res,note:r.note}}catch(e){ui.geo={t,q,res:[],err:navigator.onLine===false?"No internet. Searching places needs a connection.":"Couldn't search just now. Check your internet and try again, or use Pick on map."}}
  showGeo();
 }
-function geoPick(t,i){
- const g=ui.geo;if(!g||!g.res[i])return;const r=g.res[i];ui.geo=null;
- if(t==="home"){commitCfg("homeLat",r.lat);commitCfg("homeLon",r.lon);if(!(S.home||"").trim())commitCfg("home",r.name)}
+function geoPick(t,i){const g=ui.geo;if(g&&g.res&&g.res[i])geoApply(t,g.res[i])}
+function stopNameFor(r){return(r.name||"").trim()||"New stop"}
+function geoApply(t,r){
+ ui.geo=null;
+ if(t==="home"){commitCfg("homeLat",r.lat);commitCfg("homeLon",r.lon);if(!(S.home||"").trim()&&r.name)commitCfg("home",r.name)}
+ else if(t==="leg"){addDayTrip(r);return}
  else if(t==="new"){
   sortStays();const last=S.stays[S.stays.length-1];const f=ui.newStop||{};
-  const h={id:uid(),kind:f.kind||"other",name:r.name,from:last?last.to:"",to:"",rate:"",extra:"",notes:"",km:"",ord:Date.now(),lat:r.lat,lon:r.lon};
-  S.stays.push(h);commitStay(h);toast(`Added “${r.name}”. Set the dates.`);
- }else{const h=S.stays.find(x=>x.id===t);if(!h)return;h.lat=r.lat;h.lon=r.lon;if(!(h.name||"").trim())h.name=r.name;commitStay(h)}
+  const h={id:uid(),kind:f.kind||"other",name:stopNameFor(r),from:last?last.to:"",to:"",rate:"",extra:"",notes:"",km:"",ord:Date.now(),lat:r.lat,lon:r.lon};
+  S.stays.push(h);commitStay(h);toast(`Added “${h.name}”. Set the dates.`);
+ }else{const h=S.stays.find(x=>x.id===t);if(!h)return;h.lat=r.lat;h.lon=r.lon;if(!(h.name||"").trim()&&r.name)h.name=r.name;commitStay(h)}
  render(true);refreshRoute(true);
+}
+async function oneWayKm(a,b){
+ try{const j=await getJSON(`https://router.project-osrm.org/route/v1/driving/${+a.lon},${+a.lat};${+b.lon},${+b.lat}?overview=false`,12000);
+  if(j&&j.code==="Ok"&&j.routes[0])return{km:j.routes[0].distance/1000,est:false}}catch(e){}
+ return{km:hav({lat:+a.lat,lon:+a.lon},{lat:+b.lat,lon:+b.lon})*1.3,est:true};
+}
+async function addDayTrip(r){
+ const f=document.querySelector("form[data-form=leg]"),sel=f&&f.querySelector("[name=base]"),v=sel?sel.value:"home";
+ let base={lat:S.homeLat,lon:S.homeLon,n:homeName()};
+ if(v!=="home"){const h=S.stays.find(x=>x.id===v);if(h)base={lat:h.lat,lon:h.lon,n:stopName(h)}}
+ if(!hasLL(base)){toast("Set the map location of "+base.n+" first");render(true);return}
+ toast("Working out the distance…");
+ const d=await oneWayKm(base,r),km=Math.round(d.km*2);
+ const l={id:uid(),name:`${r.name} (return from ${base.n})`,km:String(km),ord:Date.now()};S.legs.push(l);commitLeg(l);
+ render(true);toast(`Added: ${fmtN(km)} km return${d.est?" (estimated)":""}`);
+}
+function geoMe(t){
+ if(!navigator.geolocation){toast("This phone can't share its location here");return}
+ toast("Finding your location…");
+ navigator.geolocation.getCurrentPosition(p=>geoApply(t,{name:"",lat:p.coords.latitude.toFixed(5),lon:p.coords.longitude.toFixed(5)}),()=>toast("Couldn't get your location. Allow location for this site in Chrome's settings."),{enableHighAccuracy:true,timeout:15000});
+}
+async function openPicker(t,q){
+ closePicker();
+ const ov=document.createElement("div");ov.id="pickOv";
+ ov.innerHTML=`<div class="pk"><div class="pkh"><b>Tap the map to place the pin</b><button type="button" class="x" style="color:#fff" data-act="pkclose" aria-label="Close">✕</button></div>
+  <div class="pks"><input id="pkq" placeholder="Search to jump there…" value="${esc(q||"")}"><button type="button" class="btn sm" data-act="pksearch">Go</button></div>
+  <div id="pkmap"><div class="mapmsg">Loading map…</div></div>
+  <div class="pkf"><input id="pkname" placeholder="Name this spot (optional)" value="${esc(t==="new"?(q||""):"")}"><button type="button" class="btn" data-act="pkuse" disabled>Use this spot</button></div></div>`;
+ document.body.appendChild(ov);ui.pk={t,ll:null,marker:null,map:null};
+ try{await loadLeaflet()}catch(e){const m=$("#pkmap");if(m)m.innerHTML=`<div class="mapmsg"><div>The map couldn't load. Check your internet.<br>You can still search for the place instead.</div></div>`;return}
+ if(!$("#pkmap")||!ui.pk)return;
+ let c=null,z=7;
+ const h=t!=="home"&&t!=="new"&&t!=="leg"?S.stays.find(x=>x.id===t):null;
+ if(h&&hasLL(h)){c=[+h.lat,+h.lon];z=13}else if(t==="home"&&hasLL({lat:S.homeLat,lon:S.homeLon})){c=[+S.homeLat,+S.homeLon];z=12}
+ else{const pts=chain().filter(hasLL);if(pts.length){const p=pts[pts.length-1];c=[+p.lat,+p.lon];z=9}else c=[-33.8,23.5]}
+ $("#pkmap").innerHTML="";
+ const m=L.map("pkmap").setView(c,z);ui.pk.map=m;
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
+ const put=ll=>{ui.pk.ll=ll;if(ui.pk.marker)ui.pk.marker.setLatLng(ll);else ui.pk.marker=L.marker(ll).addTo(m);const b=document.querySelector('#pickOv [data-act=pkuse]');if(b)b.disabled=false};
+ ui.pk.put=put;
+ if(h&&hasLL(h))put(L.latLng(+h.lat,+h.lon));
+ m.on("click",e=>put(e.latlng));
+ setTimeout(()=>{try{m.invalidateSize()}catch(e){}},150);
+ if((q||"").trim()&&!(h&&hasLL(h)))pickSearch();
+}
+async function pickSearch(){
+ const q=($("#pkq")||{}).value;if(!q||!ui.pk||!ui.pk.map)return;
+ try{const r=await geocode(q);if(r.res[0]&&ui.pk&&ui.pk.map){const p=r.res[0];ui.pk.map.setView([+p.lat,+p.lon],14);ui.pk.put(L.latLng(+p.lat,+p.lon))}else toast("No places found. Zoom in and tap the map instead.")}catch(e){toast("Couldn't search just now. Tap the map instead.")}
+}
+function closePicker(){const o=$("#pickOv");if(ui.pk&&ui.pk.map){try{ui.pk.map.remove()}catch(e){}}ui.pk=null;if(o)o.remove()}
+function pickUse(){
+ const k=ui.pk;if(!k||!k.ll)return;
+ const nm=(($("#pkname")||{}).value||"").trim();const t=k.t;
+ closePicker();geoApply(t,{name:nm||(t==="new"||t==="leg"?"Pinned spot":""),lat:k.ll.lat.toFixed(5),lon:k.ll.lng.toFixed(5)});
 }
 const hav=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon-a.lon),q=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q))};
 async function calcRoute(c){
@@ -967,7 +1096,7 @@ async function calcRoute(c){
  for(const u of urls){
   try{
    const j=await getJSON(u,15000);
-   if(j&&j.code==="Ok"&&j.routes&&j.routes[0]){const r=j.routes[0],out={legs:r.legs.map(l=>Math.round(l.distance/1000)),geom:r.geometry.coordinates};GEO.cache[key]=out;saveGeo();return{out,fresh:true}}
+   if(j&&j.code==="Ok"&&j.routes&&j.routes[0]){const r=j.routes[0],out={legs:r.legs.map(l=>Math.round(l.distance/1000)),dur:r.legs.map(l=>Math.round((l.duration||0)/60)),geom:r.geometry.coordinates};GEO.cache[key]=out;saveGeo();return{out,fresh:true}}
   }catch(e){}
  }
  const legs=[];for(let i=0;i<c.length-1;i++)legs.push(Math.round(hav({lat:+c[i].lat,lon:+c[i].lon},{lat:+c[i+1].lat,lon:+c[i+1].lon})*1.3));
@@ -1155,11 +1284,12 @@ function holPillAmts(t){
 }
 function holRefresh(){
  const t=holTotals(),set=(id,h)=>{const e=$("#"+id);if(e)e.innerHTML=h},txt=(id,v)=>{const e=$("#"+id);if(e)e.textContent=v};
- holPillAmts(t);set("fSum",finSummary());set("hFuel",holFuel());set("hRoute",routeList(t));
+ holPillAmts(t);set("fSum",finSummary());set("hFuel",holFuel());set("hRoute",routeList(t,!!$("#hLegs0")));
  txt("hKm",fmtN(t.kmTot)+" km");txt("hKm2",fmtN(t.kmTot)+" km");txt("hOtherT",fmtR(t.other));txt("fStayT",fmtR(t.stays));
 }
 function holEdit(t){
  if(t.dataset.hs){commitCfg(t.dataset.hs,t.value);holRefresh();return}
+ if(t.dataset.lk){const h=S.stays.find(x=>x.id===t.dataset.lk);if(!h)return;h.km=t.value;commitStay(h);holRefresh();return}
  if(t.dataset.hf){const el=t.closest("[data-hid]"),h=S.stays.find(x=>x.id===el.dataset.hid);if(!h)return;h[t.dataset.hf]=t.value;commitStay(h);const s=el.querySelector(".hsub");if(s)s.innerHTML=s.dataset.fin?finSub(h):staySub(h);holRefresh();return}
  if(t.dataset.lf){const el=t.closest("[data-lid]"),l=S.legs.find(x=>x.id===el.dataset.lid);if(!l)return;l[t.dataset.lf]=t.value;commitLeg(l);holRefresh();return}
  if(t.dataset.of){const el=t.closest("[data-oid]"),o=S.others.find(x=>x.id===el.dataset.oid);if(!o)return;o[t.dataset.of]=t.value;commitOther(o);holRefresh()}
@@ -1220,7 +1350,7 @@ const item=id=>S.items.find(i=>i.id===id);
 function afterTick(){save();if(ui.view==="checklist"){renderItems();chrome()}else render(true)}
 document.addEventListener("change",e=>{
  const t=e.target,a=t.dataset.act;
- if(t.dataset.hs||t.dataset.hf||t.dataset.lf||t.dataset.of){if(t.type==="date"||t.tagName==="SELECT")holEdit(t);if(t.dataset.hf==="from")render(true);return}
+ if(t.dataset.hs||t.dataset.hf||t.dataset.lf||t.dataset.of||t.dataset.lk){if(t.type==="date"||t.tagName==="SELECT")holEdit(t);if(t.dataset.hf==="from")render(true);return}
  if(a==="tick"){const el=t.closest("[data-id]");const i=item(el.dataset.id);if(i){i.packed=t.checked;commitPacked(i);afterTick()}return}
  if(a==="info"){commitInfo(t.dataset.k,t.checked);render(true);return}
  if(a==="sdone"){const r=S.shop.find(x=>x.id===t.closest("[data-sid]").dataset.sid);if(r){r.done=t.checked;commitShop(r);
@@ -1240,7 +1370,7 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("input",e=>{
  const d=e.target.dataset;
- if(d.hs||d.hf||d.lf||d.of){holEdit(e.target)}
+ if(d.hs||d.hf||d.lf||d.of||d.lk){holEdit(e.target)}
  else if(e.target.id==="q"){ui.q=e.target.value;renderItems()}
  else if(e.target.id==="budget"){S.budget=e.target.value;$("#shopSum").innerHTML=shopSummary()}
 });
@@ -1252,7 +1382,7 @@ document.addEventListener("submit",e=>{
   it.ord=Date.now();S.items.push(it);commitItem(it);ui.filter="all";ui.q="";if(ui.cat!=="ALL"&&ui.cat!==it.cat)ui.cat=it.cat;
   render(true);toast(`Added “${name}”`);const n=$("#addName");if(n)n.focus();
  }else if(f==="stay"){
-  if(!e.submitter||e.submitter.dataset.mode!=="plain"){ui.newStop={kind:d.kind};geoFind("new",name);return}
+  if(!e.submitter||e.submitter.dataset.mode!=="plain"){ui.newStop={kind:d.kind};openGeo("new",name,true);return}
   const h={id:uid(),kind:d.kind||"other",name,from:"",to:"",rate:"",extra:"",notes:"",km:"",ord:Date.now()};S.stays.push(h);commitStay(h);render(true);toast(`Added “${name}”. Set the dates and price.`);
  }else if(f==="leg"){
   const l={id:uid(),name,km:(d.km||"").trim(),ord:Date.now()};S.legs.push(l);commitLeg(l);render(true);
@@ -1263,7 +1393,9 @@ document.addEventListener("submit",e=>{
   $("#shopList").innerHTML=shopList();$("#shopSum").innerHTML=shopSummary();e.target.reset();e.target.querySelector("input").focus();
  }
 });
-document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.getAttribute&&e.target.getAttribute("role")==="button"){e.preventDefault();e.target.click()}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.gq){e.preventDefault();geoFind(e.target.dataset.gq,e.target.value);return}
+ if(e.key==="Enter"&&e.target.id==="pkq"){e.preventDefault();pickSearch();return}
+ if((e.key==="Enter"||e.key===" ")&&e.target.getAttribute&&e.target.getAttribute("role")==="button"){e.preventDefault();e.target.click()}});
 document.addEventListener("click",e=>{
  const pp=e.target.closest("[data-pp]"),fp=e.target.closest("[data-fp]");
  if(pp){ui.pp=pp.dataset.pp;if(ui.view!=="plan"){go("plan");return}render();window.scrollTo(0,0);return}
@@ -1292,9 +1424,16 @@ document.addEventListener("click",e=>{
   case"hload":holLoad();break;
   case"geofind":{const t=el.dataset.t;let q="";
    if(t==="home")q=($('[data-hs="home"]')||{}).value;
-   else if(t==="new"){const f=el.closest("form");q=f&&f.querySelector("[name=name]").value;ui.newStop={kind:f&&f.querySelector("[name=kind]").value}}
+   else if(t==="new"||t==="leg"){const f=el.closest("form");q=f&&f.querySelector("[name=name]").value;if(t==="new")ui.newStop={kind:f&&f.querySelector("[name=kind]").value}}
    else{const c=el.closest("[data-hid]");q=c&&c.querySelector('[data-hf="name"]').value}
-   geoFind(t,q);break}
+   openGeo(t,q,true);break}
+  case"geogo":{const i=document.querySelector(`[data-gq="${CSS.escape(el.dataset.t)}"]`);geoFind(el.dataset.t,i&&i.value);break}
+  case"geome":geoMe(el.dataset.t);break;
+  case"geoclose":ui.geo=null;showGeoClear(el.dataset.t);break;
+  case"geomap":{const t=el.dataset.t,i=document.querySelector(`[data-gq="${CSS.escape(t)}"]`);openPicker(t,i&&i.value);break}
+  case"pkclose":closePicker();break;
+  case"pksearch":pickSearch();break;
+  case"pkuse":pickUse();break;
   case"retrymap":initPlanMap();break;
   case"recalc":refreshRoute(true);break;
   case"geopick":geoPick(el.dataset.t,+el.dataset.i);break;
