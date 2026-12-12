@@ -886,6 +886,7 @@ function tabStays(){
  <div class="card" style="margin-bottom:12px"><label class="mini">Where you start and finish<input data-hs="home" value="${esc(S.home)}" placeholder="e.g. Jeffreys Bay"></label>
   <div class="locrow"><span>${hasLL({lat:S.homeLat,lon:S.homeLon})?"📍 On the map":"No map location yet"}</span><button type="button" class="btn alt sm" data-act="geofind" data-t="home">📍 ${hasLL({lat:S.homeLat,lon:S.homeLon})?"Change":"Find"} on map</button></div>
   <div class="geo" data-geo="home">${geoPanel("home")}</div></div>
+ <div class="mapNote" style="color:var(--mute);font-size:.85rem;margin:0 2px 6px">${esc(GEO.msg)}</div>
  <p style="color:var(--mute);font-size:.85rem;margin:4px 2px 10px">Add stops in the order you travel. Tap “Find on map” and the distance is worked out for you. You can still type a distance yourself.</p>
  <div id="hStays">${cards}</div>
  <form class="card sadd" data-form="stay"><label class="full"><span class="mini">Add a stop</span><input name="name" required placeholder="Search a place, e.g. Plettenberg Bay"></label>
@@ -958,32 +959,44 @@ function geoPick(t,i){
  }else{const h=S.stays.find(x=>x.id===t);if(!h)return;h.lat=r.lat;h.lon=r.lon;if(!(h.name||"").trim())h.name=r.name;commitStay(h)}
  render(true);refreshRoute(true);
 }
+const hav=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon-a.lon),q=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q))};
 async function calcRoute(c){
- const key=chainKey(c);if(GEO.cache[key])return GEO.cache[key];
- const j=await getJSON("https://router.project-osrm.org/route/v1/driving/"+c.map(p=>(+p.lon)+","+(+p.lat)).join(";")+"?overview=simplified&geometries=geojson",15000);
- if(!j||j.code!=="Ok"||!j.routes||!j.routes[0])throw new Error("no route");
- const r=j.routes[0],out={legs:r.legs.map(l=>Math.round(l.distance/1000)),geom:r.geometry.coordinates};
- GEO.cache[key]=out;saveGeo();return out;
+ const key=chainKey(c);if(GEO.cache[key])return{out:GEO.cache[key],fresh:false};
+ const co=c.map(p=>(+p.lon)+","+(+p.lat)).join(";");
+ const urls=["https://router.project-osrm.org/route/v1/driving/"+co+"?overview=simplified&geometries=geojson","https://routing.openstreetmap.de/routed-car/route/v1/driving/"+co+"?overview=simplified&geometries=geojson"];
+ for(const u of urls){
+  try{
+   const j=await getJSON(u,15000);
+   if(j&&j.code==="Ok"&&j.routes&&j.routes[0]){const r=j.routes[0],out={legs:r.legs.map(l=>Math.round(l.distance/1000)),geom:r.geometry.coordinates};GEO.cache[key]=out;saveGeo();return{out,fresh:true}}
+  }catch(e){}
+ }
+ const legs=[];for(let i=0;i<c.length-1;i++)legs.push(Math.round(hav({lat:+c[i].lat,lon:+c[i].lon},{lat:+c[i+1].lat,lon:+c[i+1].lon})*1.3));
+ return{out:{legs,geom:null,est:true},fresh:true,est:true};
 }
-function applyRoute(c,out){
+function applyRoute(c,out,onlyBlank){
  let n=0;
  c.forEach((p,i)=>{if(i<1||i>out.legs.length)return;const v=String(out.legs[i-1]);
-  if(p.h){if(p.h.km!==v){p.h.km=v;commitStay(p.h);n++}}else if(p.end&&String(S.backKm)!==v){commitCfg("backKm",v);n++}});
+  if(p.h){const cur=p.h.km;if((!onlyBlank||!num(cur))&&cur!==v){p.h.km=v;commitStay(p.h);n++}}
+  else if(p.end){const cur=S.backKm;if((!onlyBlank||!num(cur))&&String(cur)!==v){commitCfg("backKm",v);n++}}});
  return n;
 }
 async function refreshRoute(force){
  const c=chain();if(!c.length||!c.every(hasLL))return;
  const key=chainKey(c);
- if(GEO.busy||(!force&&GEO.tried[key]))return;
- GEO.tried[key]=1;GEO.busy=true;GEO.msg="Working out the distances…";paintMapNote();
+ if(GEO.busy)return;
+ if(!force&&GEO.tried[key]&&Date.now()-GEO.tried[key]<60000)return;
+ GEO.tried[key]=Date.now();GEO.busy=true;GEO.msg="Working out the distances…";paintMapNote();
  try{
-  const out=await calcRoute(c);
-  const n=applyRoute(c,out);
-  GEO.msg="";GEO.busy=false;if(n)toast("Distances updated from the map");
+  const r=await calcRoute(c);
+  const blank=c.some((p,i)=>i>0&&i<c.length-1&&!num(p.h.km))||!num(S.backKm);
+  const n=applyRoute(c,r.out,r.est||(!r.fresh&&!force)?true:false);
+  GEO.busy=false;GEO.msg=r.est?"Estimated distances (straight line plus 30%). The road service didn't answer; tap Recalculate to try again.":(r.fresh?"Distances worked out from the map.":"");
+  GEO.est=!!r.est;
+  if(n&&!r.est)toast("Distances updated from the map");
   if(["plan","finances","dashboard"].includes(ui.view))render(true);
- }catch(e){GEO.busy=false;GEO.msg=navigator.onLine===false?"Offline: distances will be worked out when you're online.":"Couldn't work out the route just now.";delete GEO.tried[key];paintMapNote()}
+ }catch(e){GEO.busy=false;GEO.msg="Couldn't work out the route just now.";paintMapNote()}
 }
-function paintMapNote(){const e=$("#mapNote");if(e)e.textContent=GEO.msg}
+function paintMapNote(){document.querySelectorAll(".mapNote").forEach(e=>e.textContent=GEO.msg)}
 function gmapsUrl(){
  const c=chain();if(!c.length)return"https://www.google.com/maps";
  const pt=p=>hasLL(p)?(+p.lat)+","+(+p.lon):encodeURIComponent((p.n||"")+", South Africa");
@@ -991,15 +1004,17 @@ function gmapsUrl(){
  return"https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+pt(c[0])+"&destination="+pt(c[c.length-1])+(mid?"&waypoints="+mid:"");
 }
 let LF=null;
+function loadScript(src,css){return new Promise((res,rej)=>{
+ if(css){const l=document.createElement("link");l.rel="stylesheet";l.href=css;document.head.appendChild(l)}
+ const sc=document.createElement("script");sc.src=src;const t=setTimeout(()=>rej(new Error("slow")),12000);
+ sc.onload=()=>{clearTimeout(t);window.L?res():rej(new Error("x"))};sc.onerror=()=>{clearTimeout(t);sc.remove();rej(new Error("blocked"))};document.head.appendChild(sc)})}
 function loadLeaflet(){
  if(window.L)return Promise.resolve();
  if(LF)return LF;
- LF=new Promise((res,rej)=>{
-  const l=document.createElement("link");l.rel="stylesheet";l.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(l);
-  const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
-  sc.onload=()=>window.L?res():rej(new Error("x"));sc.onerror=()=>{LF=null;rej(new Error("offline"))};document.head.appendChild(sc);
-  setTimeout(()=>{if(!window.L){LF=null;rej(new Error("slow"))}},15000);
- });
+ LF=(async()=>{
+  try{await loadScript("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js","https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css")}
+  catch(e){await loadScript("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js","https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css")}
+ })().catch(e=>{LF=null;throw e});
  return LF;
 }
 async function initPlanMap(){
@@ -1007,7 +1022,7 @@ async function initPlanMap(){
  const tok=ui.mapTok=(ui.mapTok||0)+1;
  const c=chain(),pts=c.filter(hasLL);
  if(!pts.length){box.innerHTML=`<div class="mapmsg">Add a starting point and your stops, then tap “Find on map”. Your route will show here.</div>`;return}
- try{await loadLeaflet()}catch(e){if($("#planMap")===box)box.innerHTML=`<div class="mapmsg">The map needs internet. Your plan still works. Use the Google Maps button to see the route.</div>`;return}
+ try{await loadLeaflet()}catch(e){if($("#planMap")===box)box.innerHTML=`<div class="mapmsg"><div>The map couldn't load. Check your internet.<br>Your plan still works, and the Google Maps button above shows the route.<br><button type="button" class="btn alt sm" style="margin-top:10px" data-act="retrymap">Try again</button></div></div>`;return}
  if($("#planMap")!==box||ui.mapTok!==tok)return;
  if(ui.map){try{ui.map.remove()}catch(e){}ui.map=null}
  box.innerHTML="";
@@ -1022,7 +1037,6 @@ async function initPlanMap(){
  else if(c.every(hasLL)){L.polyline(c.map(p=>[+p.lat,+p.lon]),{color:"#c0643a",weight:3,dashArray:"6 8"}).addTo(m)}
  if(ll.length>1)m.fitBounds(ll,{padding:[24,24]});else m.setView(ll[0],11);
  setTimeout(()=>{if(ui.map===m&&document.body.contains(box)){try{m.invalidateSize()}catch(e){}}},100);
- if(c.every(hasLL)&&!r)refreshRoute(false);
 }
 const CALCOL=["k0","k1","k2"];
 function calendarHTML(){
@@ -1070,7 +1084,7 @@ function tabOver(){
  ${dates.length&&ends.length?`<p style="margin:0 2px 10px;color:var(--mute)">${shortDate(dates[0])} → ${shortDate(ends[ends.length-1])}</p>`:""}
  <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><b>Route map</b><a class="btn alt sm" href="${esc(gmapsUrl())}" target="_blank" rel="noopener">Open in Google Maps</a></div>
   <div id="planMap"><div class="mapmsg">Loading map…</div></div>
-  <div id="mapNote" style="color:var(--mute);font-size:.82rem;margin-top:6px">${esc(GEO.msg)}</div>
+  <div class="mapNote" style="color:var(--mute);font-size:.82rem;margin-top:6px">${esc(GEO.msg)}</div><button type="button" class="btn alt sm" style="margin-top:8px" data-act="recalc">↻ Recalculate distances</button>
   ${need?`<div class="notice" style="margin-top:10px">To see the full route and work out distances, set a map location for ${!hasLL({lat:S.homeLat,lon:S.homeLon})?"your starting point":"each stop"} on the <a href="#plan" data-pp="stays">Stops tab</a>.</div>`:""}</div>
  ${calendarHTML()}${itineraryHTML()}`;
 }
@@ -1191,7 +1205,7 @@ function render(keepScroll){
  $("#view").innerHTML=VIEWS[ui.view]();
  chrome();
  if(ui.view==="checklist")renderItems();
- if(ui.view==="plan"&&pTab()==="over")initPlanMap();
+ if(ui.view==="plan"){refreshRoute(false);if(pTab()==="over")initPlanMap()}
  if(keepScroll)window.scrollTo(0,y);
 }
 function go(v){if(location.hash!=="#"+v)location.hash=v;else{ui.view=v;render();window.scrollTo(0,0)}}
@@ -1281,6 +1295,8 @@ document.addEventListener("click",e=>{
    else if(t==="new"){const f=el.closest("form");q=f&&f.querySelector("[name=name]").value;ui.newStop={kind:f&&f.querySelector("[name=kind]").value}}
    else{const c=el.closest("[data-hid]");q=c&&c.querySelector('[data-hf="name"]').value}
    geoFind(t,q);break}
+  case"retrymap":initPlanMap();break;
+  case"recalc":refreshRoute(true);break;
   case"geopick":geoPick(el.dataset.t,+el.dataset.i);break;
   case"camptoggle":{const on=!S.camping;S.camping=on;put("c:camping",on?"1":"0");changed();render(true);toast(on?"Camping turned on":"Camping turned off");break}
   case"copyhol":copyHol();break;
