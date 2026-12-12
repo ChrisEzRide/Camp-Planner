@@ -804,7 +804,8 @@ function vTrip(){
   <a href="https://www.weathersa.co.za" target="_blank" rel="noopener">South African Weather Service</a> · <a href="https://www.windy.com" target="_blank" rel="noopener">Windy</a></div>
  ${blocks}
  <div class="card" style="margin-bottom:12px"><h3>🚨 Emergency numbers (South Africa)</h3><div class="sos"><div><b>112</b><span>From a cellphone</span></div><div><b>10177</b><span>Ambulance</span></div><div><b>10111</b><span>Police</span></div></div></div>
- <div class="card"><h3>📝 Holiday notes</h3><textarea data-sv="notes" rows="5" placeholder="Booking details, contacts, roadside assistance, medical aid…">${esc(S.notes)}</textarea></div>`;
+ <div class="card"><h3>📝 Holiday notes</h3><textarea data-sv="notes" rows="5" placeholder="Booking details, contacts, roadside assistance, medical aid…">${esc(S.notes)}</textarea></div>
+ <div class="card" style="margin-top:12px"><h3>🔄 App version</h3><p style="margin:0 0 10px;color:var(--mute)">Version ${APPV}. Your plan is not affected. Tap if the app looks out of date.</p><button type="button" class="btn alt" data-act="freshapp">Refresh the app</button></div>`;
 }
 
 /* holiday plan + finances */
@@ -1434,6 +1435,7 @@ document.addEventListener("click",e=>{
   case"pkclose":closePicker();break;
   case"pksearch":pickSearch();break;
   case"pkuse":pickUse();break;
+  case"freshapp":freshApp();break;
   case"retrymap":initPlanMap();break;
   case"recalc":refreshRoute(true);break;
   case"geopick":geoPick(el.dataset.t,+el.dataset.i);break;
@@ -1498,7 +1500,18 @@ window.addEventListener("offline",setStatus);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;if(ui.view==="dashboard")render(true)});
 window.addEventListener("appinstalled",()=>{deferredPrompt=null;toast("Installed!");render(true)});
-if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
+const APPV="v9";
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+ const had=!!navigator.serviceWorker.controller;let rl=false;
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!rl){rl=true;location.reload()}});
+ navigator.serviceWorker.register("sw.js").then(r=>{try{r.update()}catch(e){}}).catch(()=>{});
+}
+async function freshApp(){
+ toast("Refreshing the app…");
+ try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}catch(e){}
+ try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
+ setTimeout(()=>location.reload(),400);
+}
 warn();
 let joinPre="";
 {const m=/#join=(VBCAMP1:[A-Za-z0-9_-]+)/.exec(location.hash);if(m){joinPre=m[1];history.replaceState(null,"","#dashboard")}}
