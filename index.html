@@ -2,12 +2,12 @@
 <html lang="en-ZA">
 <head>
 <meta charset="utf-8">
-<title>Victoria Bay Camping Companion</title>
+<title>Holiday Planner</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f3d2b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Camp Planner">
+<meta name="apple-mobile-web-app-title" content="Holiday Planner">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -146,6 +146,17 @@ a{color:var(--forest2)}
 .hn{width:100%;font-weight:700;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:#fff}
 .hline{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
 .hline:last-child{border-bottom:0}.hline b{white-space:nowrap}
+/* holiday pills */
+.hpills{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.hpills.c2{grid-template-columns:repeat(2,1fr)}.hpills.plain{margin:14px 0 4px}
+.hp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:7px 2px;min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:700;font-size:.82rem;color:var(--char);min-width:0}
+.hp small{font-weight:600;font-size:.68rem;color:var(--mute);white-space:nowrap}
+.hp.one{min-height:46px}.hp.on{background:var(--forest);border-color:var(--forest);color:#fff}.hp.on small{color:#dfe8d6}
+.hrow{cursor:pointer;align-items:center}.hrow>b{white-space:nowrap}
+/* home */
+.tl{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}.tl:last-child{border:0}
+.tl .ic{font-size:1.4rem;flex:none;width:34px;text-align:center}.tl b{display:block}.tl small{color:var(--mute)}
+.fbar{height:8px;border-radius:99px;background:var(--sand2);overflow:hidden;margin:6px 0 2px}.fbar i{display:block;height:100%;background:var(--olive2);border-radius:99px}
+.over{color:var(--terra)!important}
 /* shopping */
 .srow{display:grid;grid-template-columns:48px 1fr 44px;gap:4px 4px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 6px 10px;margin-bottom:8px}
 .srow.done{background:#f0f4e8}.srow.done .sname{text-decoration:line-through;color:var(--mute)}
@@ -214,7 +225,7 @@ input,select,textarea{font-size:16px}
 <body>
 <div class="top">
  <div class="wrap">
-  <div class="brand"><svg viewBox="0 0 64 64"><path d="M6 52 32 12l26 40z" fill="#e6d5b0"/><path d="M32 52H23l9-22 9 22z" fill="#1f3d2b"/></svg>Camp Planner</div>
+  <div class="brand"><svg viewBox="0 0 64 64"><path d="M6 52 32 12l26 40z" fill="#e6d5b0"/><path d="M32 52H23l9-22 9 22z" fill="#1f3d2b"/></svg>Holiday Planner</div>
   <nav class="dnav" id="dnav"></nav>
   <button class="syn local" id="syn" data-act="trip" aria-label="Sync status and sharing"><i class="dot"></i><span id="synTxt">This phone only</span></button><div class="pill" id="topPill">0%</div>
  </div>
@@ -308,7 +319,7 @@ function rebuild(){
  items.sort((a,b)=>(a.ord||0)-(b.ord||0));shop.sort((a,b)=>(a.ord||0)-(b.ord||0));
  stays.sort((a,b)=>(a.from||"9").localeCompare(b.from||"9")||(a.ord||0)-(b.ord||0));legs.sort((a,b)=>(a.ord||0)-(b.ord||0));others.sort((a,b)=>(a.ord||0)-(b.ord||0));
  S={items,shop,info,departure:cfg.departure??"2026-12-19",budget:cfg.budget??"",notes:cfg.notes??"",campsite:cfg.campsite??"",
-  stays,legs,others,odo:cfg.odo??"13000",kmlLow:cfg.kmlLow??"12",kmlHigh:cfg.kmlHigh??"14",fuelPrice:cfg.fuelPrice??"25.85",buffer:cfg.buffer??"10"};
+  stays,legs,others,odo:cfg.odo??"13000",kmlLow:cfg.kmlLow??"12",kmlHigh:cfg.kmlHigh??"14",fuelPrice:cfg.fuelPrice??"25.85",buffer:cfg.buffer??"10",tripName:cfg.tripName??"",totalBudget:cfg.totalBudget??"",camping:cfg.camping!=="0",home:cfg.home??"Jeffreys Bay",backKm:cfg.backKm??"",dailyKm:cfg.dailyKm??"30"};
 }
 let pushT=null;
 function dirty(k){D[k]=++P.seq}
@@ -320,7 +331,7 @@ function commitPacked(i){put("p:"+i.id,!!i.packed);changed()}
 function commitShop(r){const{name,qty,est,act,done,link,ord}=r;put("s:"+r.id,{name,qty,est,act,done:!!done,link:link||"",ord});changed()}
 function commitCfg(k,v){S[k]=v;put("c:"+k,v);changed()}
 function commitInfo(k,v){S.info[k]=!!v;put("n:"+k,!!v);changed()}
-function commitStay(h){const{kind,name,from,to,rate,extra,notes,ord}=h;put("h:"+h.id,{kind,name,from,to,rate,extra,notes,ord});changed()}
+function commitStay(h){const{kind,name,from,to,rate,extra,notes,km,ord}=h;put("h:"+h.id,{kind,name,from,to,rate,extra,notes,km:km||"",ord});changed()}
 function commitLeg(l){put("l:"+l.id,{name:l.name,km:l.km,ord:l.ord});changed()}
 function commitOther(o){put("o:"+o.id,{name:o.name,amt:o.amt,ord:o.ord});changed()}
 function dropItem(i){rem("i:"+i.id);rem("p:"+i.id);changed()}
@@ -418,7 +429,7 @@ document.addEventListener("focusout",()=>{if(pendingRender)setTimeout(()=>{const
 /* ---------- trips: create / join / invite ---------- */
 function genCode(){const A="23456789ABCDEFGHJKMNPQRSTUVWXYZ",b=new Uint8Array(12);crypto.getRandomValues(b);return[...b].map(x=>A[x%A.length]).join("")}
 function makeInvite(){return"VBCAMP1:"+btoa(JSON.stringify({u:P.conn.u,k:P.conn.k,c:P.conn.c})).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
-function inviteMessage(){return"Join our Victoria Bay camping trip! Open Camp Planner, tap the sync button at the top, choose “Join with an invite” and paste this:\n\n"+makeInvite()}
+function inviteMessage(){return"Join our holiday plan! Open Holiday Planner, tap the sync button at the top, choose “Join with an invite” and paste this:\n\n"+makeInvite()}
 function parseInvite(t){const m=/VBCAMP1:([A-Za-z0-9_-]+)/.exec(t||"");if(!m)return null;
  try{let b=m[1].replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";const o=JSON.parse(atob(b));if(o.u&&o.k&&o.c)return{u:o.u,k:o.k,c:o.c}}catch(e){}return null}
 function cleanUrl(u){u=(u||"").trim().replace(/\/+$/,"");if(!/^https:\/\//.test(u)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u))throw new Error("The project URL must start with https://");return u}
@@ -446,7 +457,7 @@ async function doInstall(){if(!deferredPrompt)return;deferredPrompt.prompt();try
 function installCard(){
  if(isStandalone())return"";
  if(isIOS)return`<div class="card" style="margin-top:12px"><h3>📲 Install on iPhone</h3><ol class="steps"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</li><li>Open <b>Camp Planner</b> from your home screen and join the shared trip <i>there</i> (the installed app keeps its own data).</li></ol></div>`;
- if(deferredPrompt)return`<div class="card" style="margin-top:12px"><h3>📲 Install on this phone</h3><p class="hint" style="margin:0 0 10px">Adds Camp Planner to your home screen and lets it work offline.</p><button class="btn" data-act="install">Install app</button></div>`;
+ if(deferredPrompt)return`<div class="card" style="margin-top:12px"><h3>📲 Install on this phone</h3><p class="hint" style="margin:0 0 10px">Adds Holiday Planner to your home screen and lets it work offline.</p><button class="btn" data-act="install">Install app</button></div>`;
  return`<div class="card" style="margin-top:12px"><h3>📲 Install on Android</h3><p class="hint" style="margin:0">In Chrome tap the <b>⋮ menu</b>, then <b>Install app</b> (or <b>Add to Home screen</b>).</p></div>`;
 }
 function syncCard(){
@@ -473,7 +484,7 @@ function tripPanel(){
 }
 async function shareInvite(){
  const msg=inviteMessage();
- try{if(navigator.share){await navigator.share({title:"Victoria Bay camping trip",text:msg});return}}catch(e){if(e&&e.name==="AbortError")return}
+ try{if(navigator.share){await navigator.share({title:"Our holiday plan",text:msg});return}}catch(e){if(e&&e.name==="AbortError")return}
  try{await navigator.clipboard.writeText(msg);toast("Invite copied — paste it into WhatsApp or SMS");return}catch(e){}
  const t=$("#invTxt");if(t){t.focus();t.select();toast("Select and copy the invite code")}
 }
@@ -499,12 +510,12 @@ function joinForm(pre){
 const ui={view:"dashboard",cat:"ALL",filter:"all",q:"",open:new Set(),addOpen:false};
 const NAV=[
  {id:"dashboard",l:"Home",i:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>'},
- {id:"checklist",l:"Checklist",i:'<path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6l1.2 1.2L6 5.2M3 12l1.2 1.2L6 11.2M3 18l1.2 1.2L6 17.2"/>'},
- {id:"shopping",l:"Shopping",i:'<path d="M3 4h2l2.4 11h11l2-8H6.5"/><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/>'},
- {id:"overview",l:"Overview",i:'<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>'},
- {id:"holiday",l:"Holiday",i:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>'},
- {id:"trip",l:"Trip info",i:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'}
+ {id:"plan",l:"Plan",i:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'},
+ {id:"camping",l:"Camping",i:'<path d="M3 20 12 4l9 16z"/><path d="M12 20l-3-7M12 20l3-7M9 20h6"/>'},
+ {id:"finances",l:"Finances",i:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/>'},
+ {id:"trip",l:"Info",i:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'}
 ];
+const CAMPV=["camping","checklist","shopping","overview"];
 const CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const catOf=id=>CATS.find(c=>c.id===id);
 const PRI={E:"Essential",R:"Recommended",O:"Optional"};
@@ -561,18 +572,16 @@ function hero(){
  <g fill="#173826"><path d="M40 300l16-62 16 62z"/><path d="M62 304l12-48 12 48z"/><path d="M720 296l18-70 18 70z"/><path d="M748 300l13-50 13 50z"/></g>
  <g transform="translate(330 270)"><path d="M0 28 10 8l10 20z" fill="#c0643a"/><path d="M4 28 10 14l6 14z" fill="#f4b13d"/></g></svg>`;
 }
-function vDashboard(){
- const s=stats(),c=countdown();
+function campPills(active){
+ const P=[["camping","⛺","Packing"],["checklist","📋","Checklist"],["shopping","🛒","Shopping"],["overview","📊","Overview"]];
+ return `<div class="hpills plain">${P.map(([id,ic,l])=>`<button type="button" class="hp one ${active===id?"on":""}" data-go="${id}"><span>${ic} ${l}</span></button>`).join("")}</div>`;
+}
+function vCamping(){
+ const s=stats();
  const cats=CATS.map(k=>{const b=s.by[k.id],done=b.t&&b.p===b.t;
   return `<button class="catb ${done?"done":""}" data-go="checklist" data-cat="${k.id}"><div class="ic">${k.ic}</div><div class="n">${k.short}</div><div class="c">${b.p}/${b.t} packed${done?" ✓":""}</div><div class="bar sm"><i style="width:${b.t?b.p/b.t*100:0}%"></i></div></button>`}).join("");
- return `
- <section class="hero"><div style="position:absolute;inset:0">${hero()}</div>
-  <div class="in"><h1>Victoria Bay<br>Camping Trip</h1>
-   <div class="dest">📍 Victoria Bay, Western Cape, South Africa</div>
-   <div class="cdrow"><div><div class="cdbig" id="cdBig">${c.big}</div><div class="cdunit" id="cdUnit">${c.unit}</div></div>
-   <div class="dep"><label for="dep">Departure date</label><input type="date" id="dep" value="${esc(S.departure)}"></div></div></div>
- </section>
- <div class="card prog" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="letter-spacing:.06em;font-size:.8rem;color:var(--mute)">PACKING PROGRESS</b><span class="pct">${s.pct}%</span></div>
+ return `${campPills("camping")}<h2 style="margin-top:14px">Camping</h2>
+ <div class="card prog"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="letter-spacing:.06em;font-size:.8rem;color:var(--mute)">PACKING PROGRESS</b><span class="pct">${s.pct}%</span></div>
   <div class="bar"><i style="width:${s.pct}%"></i></div><div style="color:var(--mute)">${s.p} of ${s.t} packed${S.departure?` · departing ${esc(longDate(S.departure))}`:""}</div></div>
  <div class="grid g4" style="margin-top:12px">
   <div class="card tile"><b>${s.p}</b><span>items packed</span></div>
@@ -580,16 +589,34 @@ function vDashboard(){
   <div class="card tile"><b>${s.bought}</b><span>marked purchased</span></div>
   <div class="card tile"><b>${s.need}</b><span>still need to buy</span></div></div>
  ${s.essLeft.length?`<button class="card tile warn" style="width:100%;margin-top:12px" data-go="overview"><b>${s.essLeft.length} essential items not packed yet</b><span>Tap to see what's outstanding →</span></button>`:`<div class="card tile" style="margin-top:12px;background:#e8f1e3"><b>🎉 All essentials packed</b></div>`}
- ${syncCard()}${installCard()}
- ${(()=>{const t=holTotals();return `<button class="card tile" style="width:100%;margin-top:12px;text-align:left" data-go="holiday"><b>🗓️ Holiday plan · ${fmtR(t.grand)}</b><span>${t.nights} night${t.nights===1?"":"s"} planned · ${fmtN(t.kmTot)} km driving · tap to open →</span></button>`})()}
- <h2>Checklists</h2><div class="gcat">${cats}</div>
- <h2>Tools</h2><div class="card"><div class="tools">
-  <button class="btn alt" data-act="print">🖨️ Print checklist</button><button class="btn alt" data-act="copytext">📋 Copy as text</button>
-  <button class="btn alt" data-act="backup">💾 Backup</button><button class="btn alt" data-act="restore">♻️ Restore backup</button>
-  <button class="btn danger" data-act="reset">Reset checklist…</button></div>
-  <p style="color:var(--mute);font-size:.85rem;margin:10px 0 0">Everything saves automatically on this device. Use Backup to copy your list to another phone.</p></div>`;
+ <h2>Checklists</h2><div class="gcat">${cats}</div>`;
 }
-
+function vDashboard(){
+ const c=countdown(),t=holTotals(),s=stats();sortStays();
+ const dest=S.stays.length?S.stays.map(stopName).join(" → "):"Add your stays on the Plan tab";
+ const tl=S.stays.length?S.stays.map(h=>`<div class="tl"><div class="ic">${(KINDS[h.kind]||"🛏️").split(" ")[0]}</div><div style="flex:1;min-width:0"><b>${esc(stopName(h))}</b><small>${shortDate(h.from)} → ${shortDate(h.to)} · ${nightsOf(h)} night${nightsOf(h)===1?"":"s"}</small></div></div>`).join(""):`<p style="color:var(--mute);margin:0">No stays yet. Tap Plan to add where you'll sleep.</p>`;
+ const bud=num(S.totalBudget);
+ return `
+ <section class="hero"><div style="position:absolute;inset:0">${hero()}</div>
+  <div class="in"><h1>${esc(S.tripName||"Our Holiday")}</h1>
+   <div class="dest">📍 ${esc(dest)}</div>
+   <div class="cdrow"><div><div class="cdbig" id="cdBig">${c.big}</div><div class="cdunit" id="cdUnit">${c.unit}</div></div>
+   <div class="dep"><label for="dep">Departure date</label><input type="date" id="dep" value="${esc(S.departure)}"></div></div></div>
+ </section>
+ ${noPlan()?loadCard():""}
+ <div class="card" style="margin-top:14px"><h3 style="margin-top:0">🗓️ Where we stay</h3>${tl}
+  <button class="btn alt sm" style="margin-top:10px" data-go="plan">Open plan</button></div>
+ <button class="card tile" style="width:100%;margin-top:12px;text-align:left" data-fp="summary"><b>💰 ${fmtR(t.grand)}${bud?` of ${fmtR(bud)}`:""}</b><span>${t.nights} night${t.nights===1?"":"s"} · ${fmtN(t.kmTot)} km driving · ${bud?(t.grand>bud?`<span class="over">over budget by ${fmtR(t.grand-bud)}</span>`:`${fmtR(bud-t.grand)} left`):"tap for the finances"} →</span></button>
+ ${S.camping?`<button class="card tile" style="width:100%;margin-top:12px;text-align:left" data-go="camping"><b>⛺ Camping · ${s.pct}% packed</b><span>${s.essLeft.length?`${s.essLeft.length} essential items not packed yet`:"All essentials packed"} · tap to open →</span><div class="bar sm" style="margin-top:8px"><i style="width:${s.pct}%"></i></div></button>`:""}
+ ${syncCard()}${installCard()}
+ <h2>Options</h2><div class="card"><div class="kpi" style="border:0"><span><b>⛺ Camping on this trip</b><small style="display:block;color:var(--mute);font-weight:400">${S.camping?"Packing list, camping shopping and tent tips are showing.":"Switch on to add a packing list and camping shopping."}</small></span>
+  <button class="btn ${S.camping?"alt":""} sm" data-act="camptoggle">${S.camping?"Turn off":"Turn on"}</button></div></div>
+ <h2>Tools</h2><div class="card"><div class="tools">
+  ${S.camping?`<button class="btn alt" data-act="print">🖨️ Print packing list</button><button class="btn alt" data-act="copytext">📋 Copy packing list</button>`:""}
+  <button class="btn alt" data-act="backup">💾 Backup</button><button class="btn alt" data-act="restore">♻️ Restore backup</button>
+  ${S.camping?`<button class="btn danger" data-act="reset">Reset checklist…</button>`:""}</div>
+  <p style="color:var(--mute);font-size:.85rem;margin:10px 0 0">Everything saves automatically on this device. Use Backup to copy your plan to another phone.</p></div>`;
+}
 function filterItems(){
  const q=ui.q.trim().toLowerCase();
  return S.items.filter(i=>{
@@ -729,110 +756,210 @@ const INFO={
  coast:{t:"🌊 Coastal camping considerations",l:["Confirm check-in time, quiet hours and campsite rules","Check campsite fire rules and wind before lighting a braai","Never leave a fire or gas stove unattended","Store food sealed overnight — birds and animals raid open food","Rinse gear after the trip: salt air corrodes metal","Take all rubbish out or use the bins provided","Confirm with the campsite whether power and fresh water are available"]}
 };
 function vTrip(){
- const blocks=Object.entries(INFO).map(([k,g])=>{const done=g.l.filter((_,i)=>S.info[k+i]).length;
+ const keys=Object.keys(INFO).filter(k=>S.camping||(k!=="wind"&&k!=="coast"));
+ const blocks=keys.map(k=>{const g=INFO[k];const done=g.l.filter((_,i)=>S.info[k+i]).length;
   return `<div class="card chkl" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between"><h3>${g.t}</h3><small style="color:var(--mute);font-weight:700">${done}/${g.l.length}</small></div>
   ${g.l.map((t,i)=>`<label class="${S.info[k+i]?"on":""}"><span class="chk"><input type="checkbox" data-act="info" data-k="${k+i}" ${S.info[k+i]?"checked":""}><span class="box">${CHECK}</span></span><span class="tx">${esc(t)}</span></label>`).join("")}</div>`}).join("");
- return `<h2 style="margin-top:18px">Trip information</h2>
- <div class="card"><h3>📍 Location</h3><p style="margin:0 0 8px">Victoria Bay is a small coastal bay on the Garden Route in the Western Cape, between George and Wilderness.</p>
-  <label class="mini">Campsite name<input data-sv="campsite" value="${esc(S.campsite)}" placeholder="Campsite / booking reference"></label></div>
+ sortStays();
+ return `<h2 style="margin-top:18px">Holiday information</h2>
+ <div class="card"><label class="mini" style="font-size:.78rem">Holiday name<input data-sv="tripName" value="${esc(S.tripName)}" placeholder="e.g. Summer holiday 2026"></label>
+  ${S.stays.length?`<div style="margin-top:10px">${S.stays.map(h=>`<div class="tl"><div class="ic">${(KINDS[h.kind]||"🛏️").split(" ")[0]}</div><div style="flex:1;min-width:0"><b>${esc(stopName(h))}</b><small>${shortDate(h.from)} → ${shortDate(h.to)}${h.notes?` · ${esc(h.notes)}`:""}</small></div></div>`).join("")}</div>`:""}
+  ${S.camping?`<label class="mini" style="margin-top:10px">Campsite name<input data-sv="campsite" value="${esc(S.campsite)}" placeholder="Campsite / booking reference"></label>`:""}</div>
  <div class="notice" style="margin:12px 0"><b>No live weather here.</b> This app doesn't pull live forecasts. Please check the forecast before you leave:
   <a href="https://www.weathersa.co.za" target="_blank" rel="noopener">South African Weather Service</a> · <a href="https://www.windy.com" target="_blank" rel="noopener">Windy</a></div>
  ${blocks}
  <div class="card" style="margin-bottom:12px"><h3>🚨 Emergency numbers (South Africa)</h3><div class="sos"><div><b>112</b><span>From a cellphone</span></div><div><b>10177</b><span>Ambulance</span></div><div><b>10111</b><span>Police</span></div></div></div>
- <div class="card"><h3>📝 Trip notes</h3><textarea data-sv="notes" rows="5" placeholder="Booking details, campsite number, contacts, roadside assistance, medical aid…">${esc(S.notes)}</textarea></div>`;
+ <div class="card"><h3>📝 Holiday notes</h3><textarea data-sv="notes" rows="5" placeholder="Booking details, contacts, roadside assistance, medical aid…">${esc(S.notes)}</textarea></div>`;
 }
 
-/* holiday plan */
+/* holiday plan + finances */
 const fmtN=n=>new Intl.NumberFormat("en-ZA",{maximumFractionDigits:0}).format(n||0);
 const fmtN1=n=>new Intl.NumberFormat("en-ZA",{maximumFractionDigits:1}).format(n||0);
+const fmtR0=n=>"R "+fmtN(n);
 const dayN=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?Date.UTC(+m[1],+m[2]-1,+m[3])/864e5:null};
 const nightsOf=h=>{const a=dayN(h.from),b=dayN(h.to);return a==null||b==null?0:Math.max(0,Math.round(b-a))};
 const stayCost=h=>nightsOf(h)*num(h.rate)+num(h.extra);
 const KINDS={camp:"⛺ Camping",guest:"🏡 Guest house",other:"🛏️ Other stay"};
 const shortDate=s=>{const d=s&&parseLocal(s);return d&&!isNaN(d)?d.toLocaleDateString("en-ZA",{weekday:"short",day:"numeric",month:"short"}):"set date"};
+const sortStays=()=>S.stays.sort((a,b)=>(a.from||"9").localeCompare(b.from||"9")||(a.ord||0)-(b.ord||0));
+const homeName=()=>(S.home||"").trim()||"Home";
+const stopName=h=>(h.name||"").trim()||"Next stop";
+function routeLegs(){
+ sortStays();const legs=[];let prev=homeName();
+ S.stays.forEach(h=>{legs.push({from:prev,to:stopName(h),km:num(h.km)});prev=stopName(h)});
+ if(S.stays.length)legs.push({from:prev,to:homeName(),km:num(S.backKm)});
+ return legs;
+}
 function holTotals(){
  const stays=S.stays.reduce((a,h)=>a+stayCost(h),0),nights=S.stays.reduce((a,h)=>a+nightsOf(h),0);
  const fr=S.stays.map(h=>dayN(h.from)).filter(x=>x!=null),to=S.stays.map(h=>dayN(h.to)).filter(x=>x!=null);
  const span=fr.length&&to.length?Math.max(0,Math.max(...to)-Math.min(...fr)):0;
- const km=S.legs.reduce((a,l)=>a+num(l.km),0),kmTot=km*(1+num(S.buffer)/100);
+ const route=routeLegs(),routeKm=route.reduce((a,l)=>a+l.km,0);
+ const dailyKm=num(S.dailyKm)*nights,extraKm=S.legs.reduce((a,l)=>a+num(l.km),0),kmTot=routeKm+dailyKm+extraKm;
  const price=num(S.fuelPrice),lo=num(S.kmlLow)||12,hi=Math.max(num(S.kmlHigh)||lo,lo);
  const litW=kmTot/lo,litB=kmTot/hi,fuel=litW*price,fuelBest=litB*price;
  const other=S.others.reduce((a,o)=>a+num(o.amt),0);
- const st=shopTotals(),shop=Math.max(st.est,st.spent);
- return{stays,nights,span,km,kmTot,litW,litB,fuel,fuelBest,other,shop,grand:stays+fuel+other+shop,odoEnd:num(S.odo)+kmTot,lo,hi}
+ const st=shopTotals(),shop=S.camping?Math.max(st.est,st.spent):0;
+ return{stays,nights,span,route,routeKm,dailyKm,extraKm,kmTot,litW,litB,fuel,fuelBest,other,shop,grand:stays+fuel+other+shop,odoEnd:num(S.odo)+kmTot,lo,hi}
 }
-function holSummary(){
- const t=holTotals();
- const row=(l,v,sub)=>`<div class="kpi"><span>${l}${sub?`<small style="display:block;color:var(--mute);font-weight:400">${sub}</small>`:""}</span><b>${v}</b></div>`;
- let w="";const d=t.span-t.nights;
- if(t.span&&d>0)w=`<div class="notice" style="margin-top:10px">⚠️ ${d} night${d>1?"s":""} between your first and last date ${d>1?"have":"has"} no stay booked.</div>`;
- else if(t.span&&d<0)w=`<div class="notice" style="margin-top:10px">⚠️ Some stays overlap by ${-d} night${d<-1?"s":""}. Check the dates.</div>`;
- return `${row("🏕️ Accommodation",fmtR(t.stays),t.nights?`${t.nights} night${t.nights>1?"s":""} planned`:"Add your stays below")}
- ${row("⛽ Fuel",fmtR(t.fuel),`${fmtN(t.kmTot)} km at ${fmtN1(t.lo)} km/l`)}
- ${row("🛒 Camping shopping",fmtR(t.shop),"From the Shopping tab")}
- ${row("🍽️ Other costs",fmtR(t.other),"Food out, activities, tolls…")}
- <div class="kpi" style="border-top:2px solid var(--line);padding-top:10px;margin-top:6px"><span><b>Total holiday budget</b></span><b style="font-size:1.25rem">${fmtR(t.grand)}</b></div>
- ${t.nights?row("Average per night",fmtR(t.grand/t.nights)):""}${w}`;
+const pTab=()=>ui.pp||"stays",fTab=()=>ui.fp||"summary";
+function planPills(){
+ const t=holTotals(),tab=pTab();
+ const P=[["stays","🏕️","Stays",`${S.stays.length} place${S.stays.length===1?"":"s"}`],["driving","🚗","Driving",`${fmtN(t.kmTot)} km`]];
+ return P.map(([id,ic,l,a])=>`<button type="button" class="hp ${tab===id?"on":""}" data-pp="${id}"><span>${ic} ${l}</span><small>${a}</small></button>`).join("");
 }
-function holFuel(){
- const t=holTotals();
- return `<div class="hline"><span>Total distance (with ${esc(S.buffer||0)}% extra)</span><b>${fmtN(t.kmTot)} km</b></div>
- <div class="hline"><span>Fuel needed</span><b>${fmtN(t.litB)} – ${fmtN(t.litW)} litres</b></div>
- <div class="hline"><span>Fuel cost (${fmtN1(t.hi)} – ${fmtN1(t.lo)} km/l)</span><b>${fmtR(t.fuelBest)} – ${fmtR(t.fuel)}</b></div>
- <div class="hline"><span>Odometer when you're home</span><b>≈ ${fmtN(t.odoEnd)} km</b></div>
- <p style="color:var(--mute);font-size:.8rem;margin:8px 0 0">The budget uses the worse figure (${fmtN1(t.lo)} km/l) so you don't come up short.</p>`;
+function finPills(){
+ const t=holTotals(),tab=fTab();
+ const P=[["summary","🧾","Summary",t.grand],["stay","🏕️","Stay",t.stays],["fuel","⛽","Fuel",t.fuel],["costs","🍽️","Costs",t.other+t.shop]];
+ return P.map(([id,ic,l,a])=>`<button type="button" class="hp ${tab===id?"on":""}" data-fp="${id}"><span>${ic} ${l}</span><small>${fmtR0(a)}</small></button>`).join("");
 }
-function staySub(h){const n=nightsOf(h);return `${shortDate(h.from)} → ${shortDate(h.to)} · ${n} night${n===1?"":"s"} · <b>${fmtR(stayCost(h))}</b>`}
-function stayHTML(h){
+function stayWarn(t){
+ const d=t.span-t.nights;
+ if(t.span&&d>0)return `<div class="notice" style="margin:10px 0">⚠️ ${d} night${d>1?"s":""} between your first and last date ${d>1?"have":"has"} no stay booked.</div>`;
+ if(t.span&&d<0)return `<div class="notice" style="margin:10px 0">⚠️ Some stays overlap by ${-d} night${d<-1?"s":""}. Check the dates.</div>`;
+ return "";
+}
+function routeList(t){
+ if(!S.stays.length)return `<p style="color:var(--mute);margin:0">Add your stays and the route will show here.</p>`;
+ const ln=(l,v,b)=>`<div class="hline"><span>${b?`<b>${l}</b>`:l}</span><b>${v}</b></div>`;
+ return t.route.map(l=>ln(`${esc(l.from)} → ${esc(l.to)}`,`${fmtN(l.km)} km`)).join("")+
+  ln("Everyday driving",`${fmtN(t.dailyKm)} km`)+
+  (t.extraKm?ln("Day trips and extra drives",`${fmtN(t.extraKm)} km`):"")+
+  ln("Total driving",`${fmtN(t.kmTot)} km`,1)+
+  `<p style="color:var(--mute);font-size:.8rem;margin:8px 0 0">The route is your minimum driving. Everyday driving is ${fmtN1(num(S.dailyKm))} km a day for ${t.nights} day${t.nights===1?"":"s"}.</p>`;
+}
+function staySub(h){const n=nightsOf(h);return `${shortDate(h.from)} → ${shortDate(h.to)} · ${n} night${n===1?"":"s"}`}
+function finSub(h){const n=nightsOf(h);return `${n} night${n===1?"":"s"} × ${fmtR(num(h.rate))} + ${fmtR(num(h.extra))} = <b>${fmtR(stayCost(h))}</b>`}
+function stayHTML(h,prev){
  return `<div class="card hcard" data-hid="${h.id}">
   <div class="hhead"><select data-hf="kind" aria-label="Type of stay">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}" ${h.kind===k?"selected":""}>${l}</option>`).join("")}</select><button class="x" data-act="hdel" aria-label="Delete ${esc(h.name)}">✕</button></div>
   <input class="hn" data-hf="name" value="${esc(h.name)}" aria-label="Place name" placeholder="Place name">
-  <div class="hgrid"><label class="mini">Arrive<input type="date" data-hf="from" value="${esc(h.from)}"></label><label class="mini">Leave<input type="date" data-hf="to" value="${esc(h.to)}"></label>
-  <label class="mini">Per night (R)<input data-hf="rate" inputmode="decimal" value="${esc(h.rate)}" placeholder="0"></label><label class="mini">Extra fees (R)<input data-hf="extra" inputmode="decimal" value="${esc(h.extra)}" placeholder="0"></label></div>
+  <label class="mini" style="margin-top:8px">Distance from ${esc(prev)} (km)<input data-hf="km" inputmode="decimal" value="${esc(h.km)}" placeholder="0"></label>
+  <div class="hgrid"><label class="mini">Arrive<input type="date" data-hf="from" value="${esc(h.from)}"></label><label class="mini">Leave<input type="date" data-hf="to" value="${esc(h.to)}"></label></div>
   <label class="mini" style="margin-top:8px">Notes / booking reference<input data-hf="notes" value="${esc(h.notes)}" placeholder="Address, booking ref, check-in time…"></label>
   <div class="hsub">${staySub(h)}</div></div>`;
 }
+function finStayHTML(h){
+ return `<div class="card hcard" data-hid="${h.id}"><b>${(KINDS[h.kind]||"").split(" ")[0]} ${esc(stopName(h))}</b>
+  <div style="color:var(--mute);font-size:.85rem;margin-top:2px">${shortDate(h.from)} → ${shortDate(h.to)}</div>
+  <div class="hgrid"><label class="mini">Per night (R)<input data-hf="rate" inputmode="decimal" value="${esc(h.rate)}" placeholder="0"></label><label class="mini">Extra fees (R)<input data-hf="extra" inputmode="decimal" value="${esc(h.extra)}" placeholder="0"></label></div>
+  <div class="hsub" data-fin="1">${finSub(h)}</div></div>`;
+}
 function legHTML(l){
- return `<div class="srow" data-lid="${l.id}" style="grid-template-columns:1fr 44px"><input class="sname" data-lf="name" value="${esc(l.name)}" aria-label="Trip leg"><button class="x" data-act="ldel" aria-label="Delete ${esc(l.name)}">✕</button>
+ return `<div class="srow" data-lid="${l.id}" style="grid-template-columns:1fr 44px"><input class="sname" data-lf="name" value="${esc(l.name)}" aria-label="Drive"><button class="x" data-act="ldel" aria-label="Delete ${esc(l.name)}">✕</button>
   <div class="mins" style="grid-template-columns:1fr"><label class="mini">Distance (km)<input data-lf="km" inputmode="decimal" value="${esc(l.km)}" placeholder="0"></label></div></div>`;
 }
 function otherHTML(o){
  return `<div class="srow" data-oid="${o.id}" style="grid-template-columns:1fr 44px"><input class="sname" data-of="name" value="${esc(o.name)}" aria-label="Cost name"><button class="x" data-act="odel" aria-label="Delete ${esc(o.name)}">✕</button>
   <div class="mins" style="grid-template-columns:1fr"><label class="mini">Amount (R)<input data-of="amt" inputmode="decimal" value="${esc(o.amt)}" placeholder="0"></label></div></div>`;
 }
-function vHoliday(){
- const empty=!S.stays.length&&!S.legs.length&&!S.others.length;
- return `<h2 style="margin-top:18px">Holiday plan</h2>
- ${empty?`<div class="card" style="margin-bottom:12px"><b>Plan the whole holiday</b><p style="margin:6px 0 12px;color:var(--mute)">Start with a suggested plan: camping at Victoria Bay 20–26 Dec, a guest house in Knysna 26 Dec–1 Jan, the drives in between and a list of other costs. Everything can be changed.</p><button class="btn" data-act="hload">Add suggested plan</button></div>`:""}
- <div class="card"><div id="hSum">${holSummary()}</div></div>
- <div class="ghead"><span>Where you'll stay</span><small>${S.stays.length} place${S.stays.length===1?"":"s"}</small></div>
- <div id="hStays">${S.stays.map(stayHTML).join("")}</div>
+function loadCard(){
+ return `<div class="card" style="margin-top:14px"><b>Plan the whole holiday</b><p style="margin:6px 0 12px;color:var(--mute)">Start with a suggested plan: camping at Victoria Bay 20–26 Dec, then a guest house in Knysna 26 Dec–1 Jan, with the driving between them and a list of other costs. Everything can be changed.</p><button class="btn" data-act="hload">Add suggested plan</button></div>`;
+}
+const noPlan=()=>!S.stays.length&&!S.legs.length&&!S.others.length;
+
+/* ---- Plan tab ---- */
+function tabStays(){
+ sortStays();let prev=homeName();const t=holTotals();
+ const cards=S.stays.map(h=>{const c=stayHTML(h,prev);prev=stopName(h);return c}).join("");
+ return `${noPlan()?loadCard():""}${stayWarn(t)}
+ <p style="color:var(--mute);font-size:.85rem;margin:4px 2px 10px">Add your stays in the order you will travel. For each stay, enter the distance from the stop before it.</p>
+ <div id="hStays">${cards}</div>
  <form class="card sadd" data-form="stay"><label class="full"><span class="mini">Add another place</span><input name="name" required placeholder="e.g. Plettenberg Bay B&B"></label>
-  <label><span class="mini">Type</span><select name="kind">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label><button class="btn" type="submit" style="align-self:end">Add</button></form>
- <div class="ghead"><span>Car &amp; fuel</span><small>XUV 3XO</small></div>
+  <label><span class="mini">Type</span><select name="kind">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label><button class="btn" type="submit" style="align-self:end">Add</button></form>`;
+}
+function tabDriving(){
+ const t=holTotals();let last=homeName();sortStays();if(S.stays.length)last=stopName(S.stays[S.stays.length-1]);
+ return `<div class="card"><label class="mini">Where you start and finish<input data-hs="home" value="${esc(S.home)}" placeholder="e.g. Jeffreys Bay"></label></div>
+ <div class="ghead"><span>Your route</span><small id="hKm">${fmtN(t.kmTot)} km</small></div>
+ <div class="card" id="hRoute">${routeList(t)}</div>
+ <p style="color:var(--mute);font-size:.8rem;margin:6px 2px">The distance to each stay is on the Stays tab. Check distances on Google Maps.</p>
+ ${S.stays.length?`<div class="card" style="margin-bottom:12px"><label class="mini">Drive home: ${esc(last)} → ${esc(homeName())} (km)<input data-hs="backKm" inputmode="decimal" value="${esc(S.backKm)}" placeholder="0"></label></div>`:""}
+ <div class="card"><label class="mini">Everyday driving (km per day)<input data-hs="dailyKm" inputmode="decimal" value="${esc(S.dailyKm)}"></label>
+  <p style="color:var(--mute);font-size:.8rem;margin:8px 0 0">For the small trips you don't plan: shops, beach, restaurants.</p></div>
+ <div class="ghead"><span>Day trips and extra drives</span><small>${fmtN(t.extraKm)} km</small></div>
+ <div id="hLegs">${S.legs.map(legHTML).join("")}</div>
+ <form class="card sadd" data-form="leg"><label class="full"><span class="mini">Add a planned drive (the whole return trip)</span><input name="name" required placeholder="e.g. Day trip to Plettenberg Bay"></label>
+  <label><span class="mini">Distance (km)</span><input name="km" inputmode="decimal" placeholder="0"></label><button class="btn" type="submit" style="align-self:end">Add</button></form>`;
+}
+function vPlan(){
+ return `<h2 style="margin-top:18px">Plan</h2>
+ <div class="sticky"><div class="hpills c2" id="pPills">${planPills()}</div></div>
+ <div style="margin-top:12px">${pTab()==="driving"?tabDriving():tabStays()}</div>`;
+}
+
+/* ---- Finances tab ---- */
+function finSummary(){
+ const t=holTotals(),bud=num(S.totalBudget);
+ const rows=[["stay","🏕️ Accommodation",t.stays,t.nights?`${t.nights} night${t.nights>1?"s":""}`:"Add your stays"],["fuel","⛽ Fuel",t.fuel,`${fmtN(t.kmTot)} km at ${fmtN1(t.lo)} km/l`]];
+ if(S.camping)rows.push(["costs","🛒 Camping shopping",t.shop,"From the Camping tab"]);
+ rows.push(["costs","🍽️ Other costs",t.other,"Food out, activities, tolls…"]);
+ const row=([fp,l,v,sub])=>`<div class="hrow" data-fp="${fp}" role="button" tabindex="0" style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="kpi" style="border:0;padding:0"><span>${l}<small style="display:block;color:var(--mute);font-weight:400">${sub}</small></span><b>${fmtR(v)} ›</b></div><div class="fbar"><i style="width:${t.grand?Math.min(100,v/t.grand*100):0}%"></i></div></div>`;
+ let st="";
+ if(bud){const left=bud-t.grand;st=`<div class="kpi"><span>Budget</span><b>${fmtR(bud)}</b></div><div class="kpi"><span>${left<0?"Over budget by":"Left in budget"}</span><b class="${left<0?"over":""}">${fmtR(Math.abs(left))}</b></div><div class="fbar"><i style="width:${Math.min(100,t.grand/bud*100)}%;${left<0?"background:var(--terra)":""}"></i></div>`}
+ return `${rows.map(row).join("")}
+ <div class="kpi" style="padding-top:12px"><span><b>Total holiday cost</b></span><b style="font-size:1.25rem">${fmtR(t.grand)}</b></div>
+ ${t.nights?`<div class="kpi"><span>Average per night</span><b>${fmtR(t.grand/t.nights)}</b></div>`:""}${st}${stayWarn(t)}`;
+}
+function holFuel(){
+ const t=holTotals();
+ return `<div class="hline"><span>Total driving</span><b>${fmtN(t.kmTot)} km</b></div>
+ <div class="hline"><span>Fuel needed</span><b>${fmtN(t.litB)} – ${fmtN(t.litW)} litres</b></div>
+ <div class="hline"><span>Fuel cost (${fmtN1(t.hi)} – ${fmtN1(t.lo)} km/l)</span><b>${fmtR(t.fuelBest)} – ${fmtR(t.fuel)}</b></div>
+ <div class="hline"><span>Odometer when you're home</span><b>≈ ${fmtN(t.odoEnd)} km</b></div>
+ <p style="color:var(--mute);font-size:.8rem;margin:8px 0 0">The budget uses the worse figure (${fmtN1(t.lo)} km/l) so you don't come up short.</p>`;
+}
+function tabFinSummary(){
+ return `<div class="card" style="margin-bottom:12px"><label class="mini">Total holiday budget (R), optional<input data-hs="totalBudget" inputmode="decimal" value="${esc(S.totalBudget)}" placeholder="e.g. 25000"></label></div>
+ <div class="card"><div id="fSum">${finSummary()}</div></div>
+ <div class="tools" style="margin:14px 0"><button class="btn alt" data-act="copyhol">📋 Copy holiday summary</button></div>`;
+}
+function tabFinStay(){
+ sortStays();const t=holTotals();
+ if(!S.stays.length)return `${noPlan()?loadCard():""}<div class="empty">No stays yet.<br>Add them on the Plan tab.<br><button class="btn alt sm" style="margin-top:10px" data-go="plan">Open Plan</button></div>`;
+ return `${S.stays.map(finStayHTML).join("")}<div class="card"><div class="kpi" style="border:0"><span><b>Total accommodation</b></span><b id="fStayT">${fmtR(t.stays)}</b></div></div>`;
+}
+function tabFinFuel(){
+ const t=holTotals();
+ return `<div class="ghead" style="margin-top:4px"><span>Your car</span><small>XUV 3XO</small></div>
  <div class="card"><div class="hgrid" style="margin-top:0">
   <label class="mini">Odometer now (km)<input data-hs="odo" inputmode="decimal" value="${esc(S.odo)}"></label>
   <label class="mini">Petrol price (R/litre)<input data-hs="fuelPrice" inputmode="decimal" value="${esc(S.fuelPrice)}"></label>
   <label class="mini">Worst km per litre<input data-hs="kmlLow" inputmode="decimal" value="${esc(S.kmlLow)}"></label>
-  <label class="mini">Best km per litre<input data-hs="kmlHigh" inputmode="decimal" value="${esc(S.kmlHigh)}"></label>
-  <label class="mini" style="grid-column:1/-1">Extra driving allowance (%)<input data-hs="buffer" inputmode="decimal" value="${esc(S.buffer)}"></label></div>
-  <p style="color:var(--mute);font-size:.8rem;margin:8px 0 0">Petrol 95 at the coast was R25.85 per litre in December 2026. Check the pump price when you fill up.</p>
-  <div id="hFuel" style="margin-top:10px">${holFuel()}</div></div>
- <div class="ghead"><span>Driving</span><small>${fmtN(S.legs.reduce((a,l)=>a+num(l.km),0))} km</small></div>
- <div id="hLegs">${S.legs.map(legHTML).join("")}</div>
- <form class="card sadd" data-form="leg"><label class="full"><span class="mini">Add a drive</span><input name="name" required placeholder="e.g. Day trip to Plettenberg Bay"></label>
-  <label><span class="mini">Distance (km)</span><input name="km" inputmode="decimal" placeholder="0"></label><button class="btn" type="submit" style="align-self:end">Add</button></form>
- <p style="color:var(--mute);font-size:.8rem;margin:6px 2px">Distances are rough estimates. Check them on Google Maps and change them here.</p>
- <div class="ghead"><span>Other costs</span><small>${fmtR(S.others.reduce((a,o)=>a+num(o.amt),0))}</small></div>
+  <label class="mini">Best km per litre<input data-hs="kmlHigh" inputmode="decimal" value="${esc(S.kmlHigh)}"></label></div>
+  <p style="color:var(--mute);font-size:.8rem;margin:8px 0 0">Petrol 95 at the coast was R25.85 per litre in December 2026. Check the pump price when you fill up.</p></div>
+ <div class="ghead"><span>Fuel needed</span></div>
+ <div class="card" id="hFuel">${holFuel()}</div>
+ <div class="card" style="margin-top:12px"><div class="kpi" style="border:0"><span>Driving<small style="display:block;color:var(--mute);font-weight:400">Route, everyday driving and day trips</small></span><b id="hKm2">${fmtN(t.kmTot)} km</b></div>
+  <button class="btn alt sm" data-pp="driving" data-go="plan" style="margin-top:6px">Change driving on the Plan tab</button></div>`;
+}
+function tabFinCosts(){
+ const t=holTotals();
+ return `${S.camping?`<div class="card" style="margin-bottom:12px"><div class="kpi hrow" data-go="shopping" role="button" tabindex="0" style="border:0"><span>🛒 Camping shopping<small style="display:block;color:var(--mute);font-weight:400">From the Camping tab</small></span><b>${fmtR(t.shop)} ›</b></div></div>`:""}
+ <div class="ghead"><span>Other costs</span><small id="hOtherT">${fmtR(t.other)}</small></div>
  <div id="hOthers">${S.others.map(otherHTML).join("")}</div>
  <form class="card sadd" data-form="other"><label class="full"><span class="mini">Add a cost</span><input name="name" required placeholder="e.g. Boat trip"></label>
-  <label><span class="mini">Amount (R)</span><input name="amt" inputmode="decimal" placeholder="0"></label><button class="btn" type="submit" style="align-self:end">Add</button></form>
- <div class="tools" style="margin:14px 0"><button class="btn alt" data-act="copyhol">📋 Copy holiday summary</button></div>`;
+  <label><span class="mini">Amount (R)</span><input name="amt" inputmode="decimal" placeholder="0"></label><button class="btn" type="submit" style="align-self:end">Add</button></form>`;
 }
-function holRefresh(){const a=$("#hSum");if(a)a.innerHTML=holSummary();const b=$("#hFuel");if(b)b.innerHTML=holFuel()}
+function vFinances(){
+ const tab=fTab();
+ return `<h2 style="margin-top:18px">Finances</h2>
+ <div class="sticky"><div class="hpills" id="fPills">${finPills()}</div></div>
+ <div style="margin-top:12px">${tab==="stay"?tabFinStay():tab==="fuel"?tabFinFuel():tab==="costs"?tabFinCosts():tabFinSummary()}</div>`;
+}
+function holPillAmts(t){
+ const m={summary:t.grand,stay:t.stays,fuel:t.fuel,costs:t.other+t.shop};
+ document.querySelectorAll("#fPills .hp").forEach(x=>{const e=x.querySelector("small");if(e)e.textContent=fmtR0(m[x.dataset.fp])});
+ document.querySelectorAll("#pPills .hp").forEach(x=>{const e=x.querySelector("small");if(!e)return;e.textContent=x.dataset.pp==="driving"?fmtN(t.kmTot)+" km":`${S.stays.length} place${S.stays.length===1?"":"s"}`});
+}
+function holRefresh(){
+ const t=holTotals(),set=(id,h)=>{const e=$("#"+id);if(e)e.innerHTML=h},txt=(id,v)=>{const e=$("#"+id);if(e)e.textContent=v};
+ holPillAmts(t);set("fSum",finSummary());set("hFuel",holFuel());set("hRoute",routeList(t));
+ txt("hKm",fmtN(t.kmTot)+" km");txt("hKm2",fmtN(t.kmTot)+" km");txt("hOtherT",fmtR(t.other));txt("fStayT",fmtR(t.stays));
+}
 function holEdit(t){
  if(t.dataset.hs){commitCfg(t.dataset.hs,t.value);holRefresh();return}
- if(t.dataset.hf){const el=t.closest("[data-hid]"),h=S.stays.find(x=>x.id===el.dataset.hid);if(!h)return;h[t.dataset.hf]=t.value;commitStay(h);const s=el.querySelector(".hsub");if(s)s.innerHTML=staySub(h);holRefresh();return}
+ if(t.dataset.hf){const el=t.closest("[data-hid]"),h=S.stays.find(x=>x.id===el.dataset.hid);if(!h)return;h[t.dataset.hf]=t.value;commitStay(h);const s=el.querySelector(".hsub");if(s)s.innerHTML=s.dataset.fin?finSub(h):staySub(h);holRefresh();return}
  if(t.dataset.lf){const el=t.closest("[data-lid]"),l=S.legs.find(x=>x.id===el.dataset.lid);if(!l)return;l[t.dataset.lf]=t.value;commitLeg(l);holRefresh();return}
  if(t.dataset.of){const el=t.closest("[data-oid]"),o=S.others.find(x=>x.id===el.dataset.oid);if(!o)return;o[t.dataset.of]=t.value;commitOther(o);holRefresh()}
 }
@@ -840,20 +967,22 @@ function holDel(kind,el){
  const c={h:{a:S.stays,at:"hid",f:commitStay},l:{a:S.legs,at:"lid",f:commitLeg},o:{a:S.others,at:"oid",f:commitOther}}[kind];
  const id=el.closest("[data-"+c.at+"]").dataset[c.at],idx=c.a.findIndex(x=>x.id===id);if(idx<0)return;
  const rec=c.a[idx];c.a.splice(idx,1);rem(kind+":"+id);changed();render(true);
- toast(`Removed “${rec.name||"item"}”`,"Undo",()=>{c.f(rec);rebuild();if(ui.view==="holiday")render(true)});
+ toast(`Removed “${rec.name||"item"}”`,"Undo",()=>{c.f(rec);rebuild();if(ui.view==="plan"||ui.view==="finances")render(true)});
 }
 function holLoad(){
  const b=Date.now();let n=0;const o=()=>b+(n++);
- [["camp","x-camp",S.campsite||"Victoria Bay campsite","2026-12-20","2026-12-26"],["guest","x-guest","Knysna guest house","2026-12-26","2027-01-01"]].forEach(([kind,id,name,from,to])=>put("h:"+id,{kind,name,from,to,rate:"",extra:"",notes:"",ord:o()}));
- [["Jeffreys Bay → Victoria Bay",270],["Local driving while camping (shops, beach, George)",100],["Victoria Bay → Knysna",55],["Local driving in Knysna, Plett and day trips",250],["Knysna → Jeffreys Bay",210]].forEach(([name,km],i)=>put("l:x-leg"+i,{name,km:String(km),ord:o()}));
+ for(const k of Object.keys(R))if(/^l:x-leg/.test(k)&&!R[k].del)rem(k);
+ [["camp","x-camp",S.campsite||"Victoria Bay campsite","2026-12-20","2026-12-26","270"],["guest","x-guest","Knysna guest house","2026-12-26","2027-01-01","55"]].forEach(([kind,id,name,from,to,km])=>put("h:"+id,{kind,name,from,to,rate:"",extra:"",notes:"",km,ord:o()}));
+ put("c:home","Jeffreys Bay");put("c:backKm","210");put("c:dailyKm","30");
  ["Tolls and parking","Eating out","Activities and park fees","Groceries for the guest house week","Spare for the unexpected"].forEach((name,i)=>put("o:x-oth"+i,{name,amt:"",ord:o()}));
- rebuild();changed();render(true);toast("Suggested plan added. Add your prices.");
+ rebuild();changed();render(true);toast("Suggested plan added. Add your prices on the Finances tab.");
 }
 function holText(){
- const t=holTotals();let x="HOLIDAY PLAN\n\nWHERE WE STAY\n";
+ const t=holTotals();let x=(S.tripName||"HOLIDAY PLAN").toUpperCase()+"\n\nWHERE WE STAY\n";
  S.stays.forEach(h=>{x+=`${KINDS[h.kind]||""} ${h.name}: ${shortDate(h.from)} to ${shortDate(h.to)}, ${nightsOf(h)} nights, ${fmtR(stayCost(h))}\n`});
- x+="\nDRIVING\n";S.legs.forEach(l=>{x+=`${l.name}: ${l.km||0} km\n`});
- x+=`Total ${fmtN(t.kmTot)} km (incl. ${S.buffer||0}% extra), ${fmtN(t.litB)}-${fmtN(t.litW)} litres, ${fmtR(t.fuelBest)}-${fmtR(t.fuel)}\n\nBUDGET\nAccommodation ${fmtR(t.stays)}\nFuel ${fmtR(t.fuel)}\nCamping shopping ${fmtR(t.shop)}\nOther costs ${fmtR(t.other)}\nTOTAL ${fmtR(t.grand)}`;
+ x+="\nDRIVING\n";t.route.forEach(l=>{x+=`${l.from} to ${l.to}: ${fmtN(l.km)} km\n`});
+ x+=`Everyday driving: ${fmtN(t.dailyKm)} km\n`;S.legs.forEach(l=>{x+=`${l.name}: ${l.km||0} km\n`});
+ x+=`Total ${fmtN(t.kmTot)} km, ${fmtN(t.litB)}-${fmtN(t.litW)} litres, ${fmtR(t.fuelBest)}-${fmtR(t.fuel)}\n\nBUDGET\nAccommodation ${fmtR(t.stays)}\nFuel ${fmtR(t.fuel)}\n${S.camping?`Camping shopping ${fmtR(t.shop)}\n`:""}Other costs ${fmtR(t.other)}\nTOTAL ${fmtR(t.grand)}`;
  return x;
 }
 function copyHol(){
@@ -863,10 +992,11 @@ function copyHol(){
 }
 
 /* ---------- render / routing ---------- */
-const VIEWS={dashboard:vDashboard,checklist:vChecklist,shopping:vShopping,overview:vOverview,holiday:vHoliday,trip:vTrip};
+const wrapC=(id,fn)=>()=>campPills(id)+fn();
+const VIEWS={dashboard:vDashboard,plan:vPlan,camping:vCamping,finances:vFinances,checklist:wrapC("checklist",vChecklist),shopping:wrapC("shopping",vShopping),overview:wrapC("overview",vOverview),trip:vTrip};
 function chrome(){
- const s=stats();$("#topPill").textContent=s.pct+"% packed";$("#topProg i").style.width=s.pct+"%";
- const nav=(cls)=>NAV.map(n=>`<a href="#${n.id}" class="${ui.view===n.id?"on":""}" data-nav="${n.id}"><svg viewBox="0 0 24 24">${n.i}</svg>${n.l}</a>`).join("");
+ const s=stats();$("#topPill").textContent=s.pct+"% packed";$("#topProg i").style.width=s.pct+"%";$("#topPill").style.display=S.camping?"":"none";$("#topProg").style.display=S.camping?"":"none";
+ const nav=(cls)=>NAV.filter(n=>n.id!=="camping"||S.camping).map(n=>`<a href="#${n.id}" class="${(ui.view===n.id||(n.id==="camping"&&CAMPV.includes(ui.view)))?"on":""}" data-nav="${n.id}"><svg viewBox="0 0 24 24">${n.i}</svg>${n.l}</a>`).join("");
  $("#bnav").innerHTML=nav();$("#dnav").innerHTML=nav();setStatus();
 }
 function render(keepScroll){
@@ -878,7 +1008,7 @@ function render(keepScroll){
 }
 function go(v){if(location.hash!=="#"+v)location.hash=v;else{ui.view=v;render();window.scrollTo(0,0)}}
 function route(){
- const h=location.hash.slice(1);const v=VIEWS[h]?h:"dashboard";
+ const h=location.hash.slice(1);let v=VIEWS[h]?h:"dashboard";if(!S.camping&&CAMPV.includes(v))v="dashboard";
  const changed=v!==ui.view||!$("#view").innerHTML;ui.view=v;render();if(changed)window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",route);
@@ -888,7 +1018,7 @@ const item=id=>S.items.find(i=>i.id===id);
 function afterTick(){save();if(ui.view==="checklist"){renderItems();chrome()}else render(true)}
 document.addEventListener("change",e=>{
  const t=e.target,a=t.dataset.act;
- if(t.dataset.hs||t.dataset.hf||t.dataset.lf||t.dataset.of){holEdit(t);return}
+ if(t.dataset.hs||t.dataset.hf||t.dataset.lf||t.dataset.of){if(t.type==="date"||t.tagName==="SELECT")holEdit(t);if(t.dataset.hf==="from")render(true);return}
  if(a==="tick"){const el=t.closest("[data-id]");const i=item(el.dataset.id);if(i){i.packed=t.checked;commitPacked(i);afterTick()}return}
  if(a==="info"){commitInfo(t.dataset.k,t.checked);render(true);return}
  if(a==="sdone"){const r=S.shop.find(x=>x.id===t.closest("[data-sid]").dataset.sid);if(r){r.done=t.checked;commitShop(r);
@@ -920,7 +1050,7 @@ document.addEventListener("submit",e=>{
   it.ord=Date.now();S.items.push(it);commitItem(it);ui.filter="all";ui.q="";if(ui.cat!=="ALL"&&ui.cat!==it.cat)ui.cat=it.cat;
   render(true);toast(`Added “${name}”`);const n=$("#addName");if(n)n.focus();
  }else if(f==="stay"){
-  const h={id:uid(),kind:d.kind||"other",name,from:"",to:"",rate:"",extra:"",notes:"",ord:Date.now()};S.stays.push(h);commitStay(h);render(true);toast(`Added “${name}”. Set the dates and price.`);
+  const h={id:uid(),kind:d.kind||"other",name,from:"",to:"",rate:"",extra:"",notes:"",km:"",ord:Date.now()};S.stays.push(h);commitStay(h);render(true);toast(`Added “${name}”. Set the dates and price.`);
  }else if(f==="leg"){
   const l={id:uid(),name,km:(d.km||"").trim(),ord:Date.now()};S.legs.push(l);commitLeg(l);render(true);
  }else if(f==="other"){
@@ -930,7 +1060,11 @@ document.addEventListener("submit",e=>{
   $("#shopList").innerHTML=shopList();$("#shopSum").innerHTML=shopSummary();e.target.reset();e.target.querySelector("input").focus();
  }
 });
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.getAttribute&&e.target.getAttribute("role")==="button"){e.preventDefault();e.target.click()}});
 document.addEventListener("click",e=>{
+ const pp=e.target.closest("[data-pp]"),fp=e.target.closest("[data-fp]");
+ if(pp){ui.pp=pp.dataset.pp;if(ui.view!=="plan"){go("plan");return}render();window.scrollTo(0,0);return}
+ if(fp){ui.fp=fp.dataset.fp;if(ui.view!=="finances"){go("finances");return}render();window.scrollTo(0,0);return}
  const nav=e.target.closest("[data-go]");
  if(nav){if(nav.dataset.cat){ui.cat=nav.dataset.cat;ui.filter="all";ui.q=""}go(nav.dataset.go);return}
  const el=e.target.closest("[data-act]");if(!el)return;const a=el.dataset.act;
@@ -953,6 +1087,7 @@ document.addEventListener("click",e=>{
   case"ldel":holDel("l",el);break;
   case"odel":holDel("o",el);break;
   case"hload":holLoad();break;
+  case"camptoggle":{const on=!S.camping;S.camping=on;put("c:camping",on?"1":"0");changed();render(true);toast(on?"Camping turned on":"Camping turned off");break}
   case"copyhol":copyHol();break;
   case"print":doPrint();break;
   case"copytext":copyText();break;
@@ -966,14 +1101,14 @@ document.addEventListener("click",e=>{
 
 /* ---------- export / print / backup / reset ---------- */
 function textList(){
- let t=`VICTORIA BAY CAMPING TRIP — PACKING LIST\n${S.departure?"Departure: "+longDate(S.departure)+"\n":""}\n`;
+ let t=`CAMPING PACKING LIST\n${S.departure?"Departure: "+longDate(S.departure)+"\n":""}\n`;
  CATS.forEach(c=>{const l=S.items.filter(i=>i.cat===c.id);if(!l.length)return;t+=`${c.name.toUpperCase()}\n`;
   const sub=c.id==="C"?FOODSUB:[""];sub.forEach(s=>{const ll=l.filter(i=>c.id!=="C"||i.sub===s);if(!ll.length)return;if(s)t+=`  ${s}\n`;
    ll.forEach(i=>{t+=`${s?"  ":""}  [${i.packed?"x":" "}] ${i.name}${i.qty?" ×"+i.qty:""}${i.priority==="E"?" *":""}${i.status==="need"?" (buy)":""}${i.notes?" — "+i.notes:""}\n`})});t+="\n"});
  return t+"* = essential";
 }
 function buildPrint(){
- $("#print").innerHTML=`<h1>Victoria Bay Camping Trip</h1><div class="sub">Packing checklist${S.departure?" · departing "+esc(longDate(S.departure)):""} · ★ = essential</div>`+
+ $("#print").innerHTML=`<h1>Camping packing list</h1><div class="sub">Packing checklist${S.departure?" · departing "+esc(longDate(S.departure)):""} · ★ = essential</div>`+
  CATS.map(c=>{const l=S.items.filter(i=>i.cat===c.id);return l.length?`<h2>${c.name}</h2><ul>${l.map(i=>`<li class="${i.priority==="E"?"e":""}">${i.packed?"☑":"☐"} ${esc(i.name)}${i.qty?` <i>×${esc(i.qty)}</i>`:""}${i.status==="need"?" <i>(buy)</i>":""}${i.notes?` <i>— ${esc(i.notes)}</i>`:""}</li>`).join("")}</ul>`:""}).join("");
 }
 window.addEventListener("beforeprint",buildPrint);
