@@ -152,6 +152,24 @@ a{color:var(--forest2)}
 .hp small{font-weight:600;font-size:.68rem;color:var(--mute);white-space:nowrap}
 .hp.one{min-height:46px}.hp.on{background:var(--forest);border-color:var(--forest);color:#fff}.hp.on small{color:#dfe8d6}
 .hrow{cursor:pointer;align-items:center}.hrow>b{white-space:nowrap}
+/* plan map + calendar */
+.hpills.c3{grid-template-columns:repeat(3,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}.g3 .tile b{font-size:1.5rem}
+#planMap{height:290px;border-radius:12px;background:var(--sand2);border:1px solid var(--line);overflow:hidden;position:relative;z-index:0}
+.mapmsg{display:flex;align-items:center;justify-content:center;text-align:center;height:100%;padding:16px;color:var(--mute);font-size:.92rem}
+.mk{width:26px;height:26px;border-radius:50%;background:var(--forest);color:#fff;font:700 .8rem/26px system-ui;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px #0006}
+.mk.h{background:var(--terra)}
+.cal{margin-bottom:14px}.cal h4{margin:0 0 6px;font:700 1rem Georgia,serif}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cg .dn{font-size:.68rem;color:var(--mute);text-align:center;font-weight:700}
+.cd{aspect-ratio:1/1;border-radius:8px;background:var(--sand2);font-size:.82rem;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;color:var(--char)}
+.cd.e{background:transparent}.cd.k0{background:var(--olive2);color:#fff}.cd.k1{background:var(--terra);color:#fff}.cd.k2{background:#5f8aa0;color:#fff}
+.cd.td{outline:2px solid var(--forest);outline-offset:1px}.cd small{font-size:.6rem;line-height:1}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--mute);margin-top:4px}.leg i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+.geo{margin-top:8px}.geo .gr{display:block;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:6px}
+.geo .gr b{display:block}.geo .gr small{color:var(--mute)}.geo .gm{color:var(--mute);font-size:.88rem;margin-top:6px}
+.locrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;color:var(--mute)}
+.itl{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.itl:last-child{border:0}.itl .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--forest);color:#fff;text-align:center;font:700 .8rem/26px system-ui}.itl .n.h{background:var(--terra)}.itl .d{flex:1;min-width:0}.itl .d small{display:block;color:var(--mute)}.itl .k{white-space:nowrap;color:var(--forest);font-weight:700;align-self:center}
 /* home */
 .tl{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}.tl:last-child{border:0}
 .tl .ic{font-size:1.4rem;flex:none;width:34px;text-align:center}.tl b{display:block}.tl small{color:var(--mute)}
@@ -319,7 +337,7 @@ function rebuild(){
  items.sort((a,b)=>(a.ord||0)-(b.ord||0));shop.sort((a,b)=>(a.ord||0)-(b.ord||0));
  stays.sort((a,b)=>(a.from||"9").localeCompare(b.from||"9")||(a.ord||0)-(b.ord||0));legs.sort((a,b)=>(a.ord||0)-(b.ord||0));others.sort((a,b)=>(a.ord||0)-(b.ord||0));
  S={items,shop,info,departure:cfg.departure??"2026-12-19",budget:cfg.budget??"",notes:cfg.notes??"",campsite:cfg.campsite??"",
-  stays,legs,others,odo:cfg.odo??"13000",kmlLow:cfg.kmlLow??"12",kmlHigh:cfg.kmlHigh??"14",fuelPrice:cfg.fuelPrice??"25.85",buffer:cfg.buffer??"10",tripName:cfg.tripName??"",totalBudget:cfg.totalBudget??"",camping:cfg.camping!=="0",home:cfg.home??"Jeffreys Bay",backKm:cfg.backKm??"",dailyKm:cfg.dailyKm??"30"};
+  stays,legs,others,odo:cfg.odo??"13000",kmlLow:cfg.kmlLow??"12",kmlHigh:cfg.kmlHigh??"14",fuelPrice:cfg.fuelPrice??"25.85",buffer:cfg.buffer??"10",tripName:cfg.tripName??"",homeLat:cfg.homeLat??"",homeLon:cfg.homeLon??"",totalBudget:cfg.totalBudget??"",camping:cfg.camping!=="0",home:cfg.home??"Jeffreys Bay",backKm:cfg.backKm??"",dailyKm:cfg.dailyKm??"30"};
 }
 let pushT=null;
 function dirty(k){D[k]=++P.seq}
@@ -331,7 +349,7 @@ function commitPacked(i){put("p:"+i.id,!!i.packed);changed()}
 function commitShop(r){const{name,qty,est,act,done,link,ord}=r;put("s:"+r.id,{name,qty,est,act,done:!!done,link:link||"",ord});changed()}
 function commitCfg(k,v){S[k]=v;put("c:"+k,v);changed()}
 function commitInfo(k,v){S.info[k]=!!v;put("n:"+k,!!v);changed()}
-function commitStay(h){const{kind,name,from,to,rate,extra,notes,km,ord}=h;put("h:"+h.id,{kind,name,from,to,rate,extra,notes,km:km||"",ord});changed()}
+function commitStay(h){const{kind,name,from,to,rate,extra,notes,km,ord,lat,lon}=h;put("h:"+h.id,{kind,name,from,to,rate,extra,notes,km:km||"",ord,lat:lat||"",lon:lon||""});changed()}
 function commitLeg(l){put("l:"+l.id,{name:l.name,km:l.km,ord:l.ord});changed()}
 function commitOther(o){put("o:"+o.id,{name:o.name,amt:o.amt,ord:o.ord});changed()}
 function dropItem(i){rem("i:"+i.id);rem("p:"+i.id);changed()}
@@ -802,10 +820,10 @@ function holTotals(){
  const st=shopTotals(),shop=S.camping?Math.max(st.est,st.spent):0;
  return{stays,nights,span,route,routeKm,dailyKm,extraKm,kmTot,litW,litB,fuel,fuelBest,other,shop,grand:stays+fuel+other+shop,odoEnd:num(S.odo)+kmTot,lo,hi}
 }
-const pTab=()=>ui.pp||"stays",fTab=()=>ui.fp||"summary";
+const pTab=()=>ui.pp||"over",fTab=()=>ui.fp||"summary";
 function planPills(){
  const t=holTotals(),tab=pTab();
- const P=[["stays","🏕️","Stays",`${S.stays.length} place${S.stays.length===1?"":"s"}`],["driving","🚗","Driving",`${fmtN(t.kmTot)} km`]];
+ const P=[["over","🗺️","Overview",t.nights?`${t.nights} nights`:"Map"],["stays","📍","Stops",`${S.stays.length} stop${S.stays.length===1?"":"s"}`],["driving","🚗","Driving",`${fmtN(t.kmTot)} km`]];
  return P.map(([id,ic,l,a])=>`<button type="button" class="hp ${tab===id?"on":""}" data-pp="${id}"><span>${ic} ${l}</span><small>${a}</small></button>`).join("");
 }
 function finPills(){
@@ -837,6 +855,8 @@ function stayHTML(h,prev){
   <label class="mini" style="margin-top:8px">Distance from ${esc(prev)} (km)<input data-hf="km" inputmode="decimal" value="${esc(h.km)}" placeholder="0"></label>
   <div class="hgrid"><label class="mini">Arrive<input type="date" data-hf="from" value="${esc(h.from)}"></label><label class="mini">Leave<input type="date" data-hf="to" value="${esc(h.to)}"></label></div>
   <label class="mini" style="margin-top:8px">Notes / booking reference<input data-hf="notes" value="${esc(h.notes)}" placeholder="Address, booking ref, check-in time…"></label>
+  <div class="locrow"><span>${hasLL(h)?"📍 On the map":"No map location yet"}</span><button type="button" class="btn alt sm" data-act="geofind" data-t="${h.id}">📍 ${hasLL(h)?"Change":"Find"} on map</button></div>
+  <div class="geo" data-geo="${h.id}">${geoPanel(h.id)}</div>
   <div class="hsub">${staySub(h)}</div></div>`;
 }
 function finStayHTML(h){
@@ -863,15 +883,19 @@ function tabStays(){
  sortStays();let prev=homeName();const t=holTotals();
  const cards=S.stays.map(h=>{const c=stayHTML(h,prev);prev=stopName(h);return c}).join("");
  return `${noPlan()?loadCard():""}${stayWarn(t)}
- <p style="color:var(--mute);font-size:.85rem;margin:4px 2px 10px">Add your stays in the order you will travel. For each stay, enter the distance from the stop before it.</p>
+ <div class="card" style="margin-bottom:12px"><label class="mini">Where you start and finish<input data-hs="home" value="${esc(S.home)}" placeholder="e.g. Jeffreys Bay"></label>
+  <div class="locrow"><span>${hasLL({lat:S.homeLat,lon:S.homeLon})?"📍 On the map":"No map location yet"}</span><button type="button" class="btn alt sm" data-act="geofind" data-t="home">📍 ${hasLL({lat:S.homeLat,lon:S.homeLon})?"Change":"Find"} on map</button></div>
+  <div class="geo" data-geo="home">${geoPanel("home")}</div></div>
+ <p style="color:var(--mute);font-size:.85rem;margin:4px 2px 10px">Add stops in the order you travel. Tap “Find on map” and the distance is worked out for you. You can still type a distance yourself.</p>
  <div id="hStays">${cards}</div>
- <form class="card sadd" data-form="stay"><label class="full"><span class="mini">Add another place</span><input name="name" required placeholder="e.g. Plettenberg Bay B&B"></label>
-  <label><span class="mini">Type</span><select name="kind">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label><button class="btn" type="submit" style="align-self:end">Add</button></form>`;
+ <form class="card sadd" data-form="stay"><label class="full"><span class="mini">Add a stop</span><input name="name" required placeholder="Search a place, e.g. Plettenberg Bay"></label>
+  <label><span class="mini">Type</span><select name="kind">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label><button class="btn" type="submit" data-mode="find" style="align-self:end">🔍 Search</button>
+  <button class="btn alt sm" type="submit" data-mode="plain" style="align-self:end">Add without map</button>
+  <div class="geo full" data-geo="new">${geoPanel("new")}</div></form>`;
 }
 function tabDriving(){
  const t=holTotals();let last=homeName();sortStays();if(S.stays.length)last=stopName(S.stays[S.stays.length-1]);
- return `<div class="card"><label class="mini">Where you start and finish<input data-hs="home" value="${esc(S.home)}" placeholder="e.g. Jeffreys Bay"></label></div>
- <div class="ghead"><span>Your route</span><small id="hKm">${fmtN(t.kmTot)} km</small></div>
+ return `<div class="ghead" style="margin-top:4px"><span>Your route</span><small id="hKm">${fmtN(t.kmTot)} km</small></div>
  <div class="card" id="hRoute">${routeList(t)}</div>
  <p style="color:var(--mute);font-size:.8rem;margin:6px 2px">The distance to each stay is on the Stays tab. Check distances on Google Maps.</p>
  ${S.stays.length?`<div class="card" style="margin-bottom:12px"><label class="mini">Drive home: ${esc(last)} → ${esc(homeName())} (km)<input data-hs="backKm" inputmode="decimal" value="${esc(S.backKm)}" placeholder="0"></label></div>`:""}
@@ -884,8 +908,171 @@ function tabDriving(){
 }
 function vPlan(){
  return `<h2 style="margin-top:18px">Plan</h2>
- <div class="sticky"><div class="hpills c2" id="pPills">${planPills()}</div></div>
- <div style="margin-top:12px">${pTab()==="driving"?tabDriving():tabStays()}</div>`;
+ <div class="sticky"><div class="hpills c3" id="pPills">${planPills()}</div></div>
+ <div style="margin-top:12px">${pTab()==="driving"?tabDriving():pTab()==="stays"?tabStays():tabOver()}</div>`;
+}
+
+/* ---- maps, places, calendar ---- */
+const GEO={busy:false,tried:{},msg:"",cache:{}};
+try{GEO.cache=JSON.parse(localStorage.getItem("vb-route")||"{}")}catch(e){}
+const saveGeo=()=>{try{const k=Object.keys(GEO.cache);while(k.length>6)delete GEO.cache[k.shift()];localStorage.setItem("vb-route",JSON.stringify(GEO.cache))}catch(e){}};
+const hasLL=o=>!!o&&o.lat!==""&&o.lat!=null&&o.lon!==""&&o.lon!=null&&isFinite(+o.lat)&&isFinite(+o.lon);
+function chain(){
+ sortStays();if(!S.stays.length)return[];
+ const h={n:homeName(),lat:S.homeLat,lon:S.homeLon,home:1};
+ return[h,...S.stays.map(x=>({n:stopName(x),lat:x.lat,lon:x.lon,id:x.id,h:x})),Object.assign({end:1},h)];
+}
+const chainKey=c=>c.map(p=>hasLL(p)?(+p.lat).toFixed(4)+","+(+p.lon).toFixed(4):"?").join(";");
+async function getJSON(url,ms){
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),ms||12000);
+ try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(to)}
+}
+async function geocode(q){
+ const base="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q="+encodeURIComponent(q);
+ let r=await getJSON(base+"&countrycodes=za");
+ if(!r.length)r=await getJSON(base);
+ return r.map(x=>{const parts=String(x.display_name||"").split(",").map(z=>z.trim());return{name:parts[0]||q,sub:parts.slice(1,4).join(", "),lat:(+x.lat).toFixed(5),lon:(+x.lon).toFixed(5)}});
+}
+function geoPanel(t){
+ const g=ui.geo;if(!g||g.t!==t)return"";
+ if(g.busy)return`<div class="gm">Searching…</div>`;
+ if(g.err)return`<div class="gm">${esc(g.err)}</div>`;
+ if(!g.res.length)return`<div class="gm">No places found. Try a different spelling.</div>`;
+ return g.res.map((r,i)=>`<button type="button" class="gr" data-act="geopick" data-t="${esc(t)}" data-i="${i}"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></button>`).join("");
+}
+function showGeo(){const e=document.querySelector(`[data-geo="${ui.geo&&ui.geo.t}"]`);if(e)e.innerHTML=geoPanel(ui.geo.t)}
+async function geoFind(t,q){
+ q=(q||"").trim();
+ if(!q){toast("Type a place name first");return}
+ ui.geo={t,busy:true,res:[]};showGeo();
+ try{const res=await geocode(q);ui.geo={t,res}}catch(e){ui.geo={t,res:[],err:navigator.onLine===false?"No internet. Searching places needs a connection.":"Couldn't search just now. Check your internet and try again."}}
+ showGeo();
+}
+function geoPick(t,i){
+ const g=ui.geo;if(!g||!g.res[i])return;const r=g.res[i];ui.geo=null;
+ if(t==="home"){commitCfg("homeLat",r.lat);commitCfg("homeLon",r.lon);if(!(S.home||"").trim())commitCfg("home",r.name)}
+ else if(t==="new"){
+  sortStays();const last=S.stays[S.stays.length-1];const f=ui.newStop||{};
+  const h={id:uid(),kind:f.kind||"other",name:r.name,from:last?last.to:"",to:"",rate:"",extra:"",notes:"",km:"",ord:Date.now(),lat:r.lat,lon:r.lon};
+  S.stays.push(h);commitStay(h);toast(`Added “${r.name}”. Set the dates.`);
+ }else{const h=S.stays.find(x=>x.id===t);if(!h)return;h.lat=r.lat;h.lon=r.lon;if(!(h.name||"").trim())h.name=r.name;commitStay(h)}
+ render(true);refreshRoute(true);
+}
+async function calcRoute(c){
+ const key=chainKey(c);if(GEO.cache[key])return GEO.cache[key];
+ const j=await getJSON("https://router.project-osrm.org/route/v1/driving/"+c.map(p=>(+p.lon)+","+(+p.lat)).join(";")+"?overview=simplified&geometries=geojson",15000);
+ if(!j||j.code!=="Ok"||!j.routes||!j.routes[0])throw new Error("no route");
+ const r=j.routes[0],out={legs:r.legs.map(l=>Math.round(l.distance/1000)),geom:r.geometry.coordinates};
+ GEO.cache[key]=out;saveGeo();return out;
+}
+function applyRoute(c,out){
+ let n=0;
+ c.forEach((p,i)=>{if(i<1||i>out.legs.length)return;const v=String(out.legs[i-1]);
+  if(p.h){if(p.h.km!==v){p.h.km=v;commitStay(p.h);n++}}else if(p.end&&String(S.backKm)!==v){commitCfg("backKm",v);n++}});
+ return n;
+}
+async function refreshRoute(force){
+ const c=chain();if(!c.length||!c.every(hasLL))return;
+ const key=chainKey(c);
+ if(GEO.busy||(!force&&GEO.tried[key]))return;
+ GEO.tried[key]=1;GEO.busy=true;GEO.msg="Working out the distances…";paintMapNote();
+ try{
+  const out=await calcRoute(c);
+  const n=applyRoute(c,out);
+  GEO.msg="";GEO.busy=false;if(n)toast("Distances updated from the map");
+  if(["plan","finances","dashboard"].includes(ui.view))render(true);
+ }catch(e){GEO.busy=false;GEO.msg=navigator.onLine===false?"Offline: distances will be worked out when you're online.":"Couldn't work out the route just now.";delete GEO.tried[key];paintMapNote()}
+}
+function paintMapNote(){const e=$("#mapNote");if(e)e.textContent=GEO.msg}
+function gmapsUrl(){
+ const c=chain();if(!c.length)return"https://www.google.com/maps";
+ const pt=p=>hasLL(p)?(+p.lat)+","+(+p.lon):encodeURIComponent((p.n||"")+", South Africa");
+ const mid=c.slice(1,-1).map(pt).join("|");
+ return"https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+pt(c[0])+"&destination="+pt(c[c.length-1])+(mid?"&waypoints="+mid:"");
+}
+let LF=null;
+function loadLeaflet(){
+ if(window.L)return Promise.resolve();
+ if(LF)return LF;
+ LF=new Promise((res,rej)=>{
+  const l=document.createElement("link");l.rel="stylesheet";l.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(l);
+  const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+  sc.onload=()=>window.L?res():rej(new Error("x"));sc.onerror=()=>{LF=null;rej(new Error("offline"))};document.head.appendChild(sc);
+  setTimeout(()=>{if(!window.L){LF=null;rej(new Error("slow"))}},15000);
+ });
+ return LF;
+}
+async function initPlanMap(){
+ const box=$("#planMap");if(!box)return;
+ const tok=ui.mapTok=(ui.mapTok||0)+1;
+ const c=chain(),pts=c.filter(hasLL);
+ if(!pts.length){box.innerHTML=`<div class="mapmsg">Add a starting point and your stops, then tap “Find on map”. Your route will show here.</div>`;return}
+ try{await loadLeaflet()}catch(e){if($("#planMap")===box)box.innerHTML=`<div class="mapmsg">The map needs internet. Your plan still works. Use the Google Maps button to see the route.</div>`;return}
+ if($("#planMap")!==box||ui.mapTok!==tok)return;
+ if(ui.map){try{ui.map.remove()}catch(e){}ui.map=null}
+ box.innerHTML="";
+ const m=L.map(box,{zoomControl:true,attributionControl:true,scrollWheelZoom:false});ui.map=m;
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(m);
+ const ll=[];
+ const stops=c.slice(0,-1);
+ stops.forEach((p,i)=>{if(!hasLL(p))return;const pos=[+p.lat,+p.lon];ll.push(pos);
+  L.marker(pos,{icon:L.divIcon({className:"",html:`<div class="mk ${p.home?"h":""}">${p.home?"🏠":i}</div>`,iconSize:[26,26],iconAnchor:[13,13]})}).addTo(m).bindPopup(esc(p.n))});
+ const key=chainKey(c),r=GEO.cache[key];
+ if(r&&r.geom){const line=r.geom.map(q=>[q[1],q[0]]);L.polyline(line,{color:"#c0643a",weight:4,opacity:.85}).addTo(m);line.forEach(q=>ll.push(q))}
+ else if(c.every(hasLL)){L.polyline(c.map(p=>[+p.lat,+p.lon]),{color:"#c0643a",weight:3,dashArray:"6 8"}).addTo(m)}
+ if(ll.length>1)m.fitBounds(ll,{padding:[24,24]});else m.setView(ll[0],11);
+ setTimeout(()=>{if(ui.map===m&&document.body.contains(box)){try{m.invalidateSize()}catch(e){}}},100);
+ if(c.every(hasLL)&&!r)refreshRoute(false);
+}
+const CALCOL=["k0","k1","k2"];
+function calendarHTML(){
+ sortStays();
+ const fr=S.stays.map(h=>dayN(h.from)).filter(x=>x!=null),to=S.stays.map(h=>dayN(h.to)).filter(x=>x!=null);
+ if(!fr.length)return`<div class="card" style="margin-bottom:14px"><b>Calendar</b><p style="color:var(--mute);margin:6px 0 0">Add arrive and leave dates on the Stops tab and your calendar will fill in.</p></div>`;
+ const d0=Math.min(...fr),d1=Math.max(...to.length?to:fr);
+ const first=new Date(d0*864e5),last=new Date(d1*864e5);
+ let y=first.getUTCFullYear(),m=first.getUTCMonth();const ey=last.getUTCFullYear(),em=last.getUTCMonth();
+ const kindIx={camp:0,guest:1,other:2},today=Math.floor((Date.now()-new Date().getTimezoneOffset()*-0)/864e5);
+ const tl=new Date();const todayN=Date.UTC(tl.getFullYear(),tl.getMonth(),tl.getDate())/864e5;
+ const stayOn=d=>S.stays.find(h=>{const a=dayN(h.from),b=dayN(h.to);return a!=null&&b!=null&&d>=a&&d<b});
+ const arrive=new Set(S.stays.map(h=>dayN(h.from)).filter(x=>x!=null));
+ const endDay=to.length?Math.max(...to):null;
+ let out="",guard=0;
+ while((y<ey||(y===ey&&m<=em))&&guard++<4){
+  const nm=new Date(Date.UTC(y,m,1)),dim=new Date(Date.UTC(y,m+1,0)).getUTCDate(),off=(nm.getUTCDay()+6)%7;
+  let cells="";for(let i=0;i<off;i++)cells+=`<div class="cd e"></div>`;
+  for(let d=1;d<=dim;d++){
+   const n=Date.UTC(y,m,d)/864e5,h=stayOn(n),k=h?CALCOL[kindIx[h.kind]??2]:"";
+   const mk=arrive.has(n)?"🚗":n===endDay?"🏠":"";
+   cells+=`<div class="cd ${k} ${n===todayN?"td":""}" ${h?`title="${esc(stopName(h))}"`:""}>${d}${mk?`<small>${mk}</small>`:""}</div>`;
+  }
+  out+=`<div class="cal"><h4>${nm.toLocaleDateString("en-ZA",{month:"long",year:"numeric",timeZone:"UTC"})}</h4><div class="cg">${["Mo","Tu","We","Th","Fr","Sa","Su"].map(x=>`<div class="dn">${x}</div>`).join("")}${cells}</div></div>`;
+  m++;if(m>11){m=0;y++}
+ }
+ const kinds=[...new Set(S.stays.map(h=>h.kind))];
+ const leg=`<div class="leg">${kinds.map(k=>`<span><i style="background:${k==="camp"?"var(--olive2)":k==="guest"?"var(--terra)":"#5f8aa0"}"></i>${esc(KINDS[k]||"Stay")}</span>`).join("")}<span>🚗 travel day</span><span>🏠 home</span></div>`;
+ return`<div class="card" style="margin-bottom:14px"><b>Calendar</b><div style="margin-top:10px">${out}</div>${leg}</div>`;
+}
+function itineraryHTML(){
+ sortStays();if(!S.stays.length)return"";
+ const t=holTotals();
+ const rows=[`<div class="itl"><div class="n h">🏠</div><div class="d"><b>${esc(homeName())}</b><small>Start</small></div></div>`];
+ S.stays.forEach((h,i)=>{const k=num(h.km);
+  rows.push(`<div class="itl"><div class="n">${i+1}</div><div class="d"><b>${esc(stopName(h))}</b><small>${shortDate(h.from)} → ${shortDate(h.to)} · ${nightsOf(h)} night${nightsOf(h)===1?"":"s"}</small></div><div class="k">${k?fmtN(k)+" km":"? km"}</div></div>`)});
+ rows.push(`<div class="itl"><div class="n h">🏠</div><div class="d"><b>${esc(homeName())}</b><small>Home again</small></div><div class="k">${num(S.backKm)?fmtN(num(S.backKm))+" km":"? km"}</div></div>`);
+ return`<div class="card" style="margin-bottom:14px"><b>Your trip</b><div style="margin-top:6px">${rows.join("")}</div><div class="hline" style="margin-top:6px"><span>Total with everyday driving</span><b>${fmtN(t.kmTot)} km</b></div></div>`;
+}
+function tabOver(){
+ const t=holTotals(),c=chain(),need=S.stays.length&&!c.every(hasLL);
+ const dates=S.stays.map(h=>h.from).filter(Boolean).sort(),ends=S.stays.map(h=>h.to).filter(Boolean).sort();
+ return`${noPlan()?loadCard():""}
+ <div class="grid g3" style="margin-bottom:12px"><div class="card tile"><b>${t.span||t.nights}</b><span>days away</span></div><div class="card tile"><b>${S.stays.length}</b><span>stop${S.stays.length===1?"":"s"}</span></div><div class="card tile"><b>${fmtN(t.kmTot)}</b><span>km driving</span></div></div>
+ ${dates.length&&ends.length?`<p style="margin:0 2px 10px;color:var(--mute)">${shortDate(dates[0])} → ${shortDate(ends[ends.length-1])}</p>`:""}
+ <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><b>Route map</b><a class="btn alt sm" href="${esc(gmapsUrl())}" target="_blank" rel="noopener">Open in Google Maps</a></div>
+  <div id="planMap"><div class="mapmsg">Loading map…</div></div>
+  <div id="mapNote" style="color:var(--mute);font-size:.82rem;margin-top:6px">${esc(GEO.msg)}</div>
+  ${need?`<div class="notice" style="margin-top:10px">To see the full route and work out distances, set a map location for ${!hasLL({lat:S.homeLat,lon:S.homeLon})?"your starting point":"each stop"} on the <a href="#plan" data-pp="stays">Stops tab</a>.</div>`:""}</div>
+ ${calendarHTML()}${itineraryHTML()}`;
 }
 
 /* ---- Finances tab ---- */
@@ -950,7 +1137,7 @@ function vFinances(){
 function holPillAmts(t){
  const m={summary:t.grand,stay:t.stays,fuel:t.fuel,costs:t.other+t.shop};
  document.querySelectorAll("#fPills .hp").forEach(x=>{const e=x.querySelector("small");if(e)e.textContent=fmtR0(m[x.dataset.fp])});
- document.querySelectorAll("#pPills .hp").forEach(x=>{const e=x.querySelector("small");if(!e)return;e.textContent=x.dataset.pp==="driving"?fmtN(t.kmTot)+" km":`${S.stays.length} place${S.stays.length===1?"":"s"}`});
+ document.querySelectorAll("#pPills .hp").forEach(x=>{const e=x.querySelector("small");if(!e)return;const q=x.dataset.pp;e.textContent=q==="driving"?fmtN(t.kmTot)+" km":q==="stays"?`${S.stays.length} stop${S.stays.length===1?"":"s"}`:(t.nights?`${t.nights} nights`:"Map")});
 }
 function holRefresh(){
  const t=holTotals(),set=(id,h)=>{const e=$("#"+id);if(e)e.innerHTML=h},txt=(id,v)=>{const e=$("#"+id);if(e)e.textContent=v};
@@ -972,8 +1159,8 @@ function holDel(kind,el){
 function holLoad(){
  const b=Date.now();let n=0;const o=()=>b+(n++);
  for(const k of Object.keys(R))if(/^l:x-leg/.test(k)&&!R[k].del)rem(k);
- [["camp","x-camp",S.campsite||"Victoria Bay campsite","2026-12-20","2026-12-26","270"],["guest","x-guest","Knysna guest house","2026-12-26","2027-01-01","55"]].forEach(([kind,id,name,from,to,km])=>put("h:"+id,{kind,name,from,to,rate:"",extra:"",notes:"",km,ord:o()}));
- put("c:home","Jeffreys Bay");put("c:backKm","210");put("c:dailyKm","30");
+ [["camp","x-camp",S.campsite||"Victoria Bay campsite","2026-12-20","2026-12-26","270","-33.9966","22.5565"],["guest","x-guest","Knysna guest house","2026-12-26","2027-01-01","55","-34.0356","23.0465"]].forEach(([kind,id,name,from,to,km,lat,lon])=>put("h:"+id,{kind,name,from,to,rate:"",extra:"",notes:"",km,ord:o(),lat,lon}));
+ put("c:home","Jeffreys Bay");put("c:homeLat","-34.0507");put("c:homeLon","24.9109");put("c:backKm","210");put("c:dailyKm","30");
  ["Tolls and parking","Eating out","Activities and park fees","Groceries for the guest house week","Spare for the unexpected"].forEach((name,i)=>put("o:x-oth"+i,{name,amt:"",ord:o()}));
  rebuild();changed();render(true);toast("Suggested plan added. Add your prices on the Finances tab.");
 }
@@ -1004,6 +1191,7 @@ function render(keepScroll){
  $("#view").innerHTML=VIEWS[ui.view]();
  chrome();
  if(ui.view==="checklist")renderItems();
+ if(ui.view==="plan"&&pTab()==="over")initPlanMap();
  if(keepScroll)window.scrollTo(0,y);
 }
 function go(v){if(location.hash!=="#"+v)location.hash=v;else{ui.view=v;render();window.scrollTo(0,0)}}
@@ -1050,6 +1238,7 @@ document.addEventListener("submit",e=>{
   it.ord=Date.now();S.items.push(it);commitItem(it);ui.filter="all";ui.q="";if(ui.cat!=="ALL"&&ui.cat!==it.cat)ui.cat=it.cat;
   render(true);toast(`Added “${name}”`);const n=$("#addName");if(n)n.focus();
  }else if(f==="stay"){
+  if(!e.submitter||e.submitter.dataset.mode!=="plain"){ui.newStop={kind:d.kind};geoFind("new",name);return}
   const h={id:uid(),kind:d.kind||"other",name,from:"",to:"",rate:"",extra:"",notes:"",km:"",ord:Date.now()};S.stays.push(h);commitStay(h);render(true);toast(`Added “${name}”. Set the dates and price.`);
  }else if(f==="leg"){
   const l={id:uid(),name,km:(d.km||"").trim(),ord:Date.now()};S.legs.push(l);commitLeg(l);render(true);
@@ -1087,6 +1276,12 @@ document.addEventListener("click",e=>{
   case"ldel":holDel("l",el);break;
   case"odel":holDel("o",el);break;
   case"hload":holLoad();break;
+  case"geofind":{const t=el.dataset.t;let q="";
+   if(t==="home")q=($('[data-hs="home"]')||{}).value;
+   else if(t==="new"){const f=el.closest("form");q=f&&f.querySelector("[name=name]").value;ui.newStop={kind:f&&f.querySelector("[name=kind]").value}}
+   else{const c=el.closest("[data-hid]");q=c&&c.querySelector('[data-hf="name"]').value}
+   geoFind(t,q);break}
+  case"geopick":geoPick(el.dataset.t,+el.dataset.i);break;
   case"camptoggle":{const on=!S.camping;S.camping=on;put("c:camping",on?"1":"0");changed();render(true);toast(on?"Camping turned on":"Camping turned off");break}
   case"copyhol":copyHol();break;
   case"print":doPrint();break;
