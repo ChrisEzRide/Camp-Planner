@@ -177,8 +177,9 @@ a{color:var(--forest2)}
 .sga{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.sgn{display:block;color:var(--mute);font-size:.82rem;margin:8px 0}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font:inherit;font-size:.85rem;color:inherit}.chip.on{background:var(--forest);color:#fff;border-color:var(--forest)}
 /* spent + weather */
-#fPills{grid-template-columns:repeat(5,1fr);gap:4px}
-#fPills .hp{min-height:64px;font-size:.74rem;padding:6px 1px;gap:0}#fPills .hp small{font-size:.62rem}#fPills .hp .ic{font-size:1.05rem;line-height:1.2}
+#fPills,#pPills{grid-template-columns:repeat(5,1fr);gap:4px}
+#fPills .hp,#pPills .hp{min-height:64px;font-size:.74rem;padding:6px 1px;gap:0}#fPills .hp small,#pPills .hp small{font-size:.62rem}#fPills .hp .ic,#pPills .hp .ic{font-size:1.05rem;line-height:1.2}
+.linkb{background:none;border:0;color:var(--forest);font:inherit;text-decoration:underline;padding:0}.bkc{margin-bottom:10px}
 .xrow{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px;margin-bottom:8px}
 .xrow .r1{display:grid;grid-template-columns:1fr 110px;gap:8px}.xrow .r2{display:grid;grid-template-columns:1.25fr 1fr 40px;gap:8px;margin-top:8px;align-items:center}
 .xrow input[data-xf=amt]{text-align:right;font-weight:700}
@@ -372,7 +373,7 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){if(s
 function save(){persist()}
 function warn(){$("#warn").innerHTML=storageOK?"":'<div class="warnbar">⚠️ This browser is blocking storage, so changes will be lost when you close the app.</div>'}
 function rebuild(){
- const items=[],pk={},shop=[],info={},cfg={},stays=[],legs=[],others=[],acts=[],spent=[];
+ const items=[],pk={},shop=[],info={},cfg={},stays=[],legs=[],others=[],acts=[],spent=[],books=[],fills=[];
  for(const k in R){const r=R[k];if(r.del)continue;const id=k.slice(2);
   if(k[0]==="i")items.push(Object.assign({id,packed:false},r.v));
   else if(k[0]==="p")pk[id]=!!r.v;
@@ -383,12 +384,14 @@ function rebuild(){
   else if(k[0]==="l")legs.push(Object.assign({id},r.v))
   else if(k[0]==="o")others.push(Object.assign({id},r.v))
   else if(k[0]==="a")acts.push(Object.assign({id},r.v))
-  else if(k[0]==="x")spent.push(Object.assign({id},r.v))}
+  else if(k[0]==="x")spent.push(Object.assign({id},r.v))
+  else if(k[0]==="b")books.push(Object.assign({id},r.v))
+  else if(k[0]==="f")fills.push(Object.assign({id},r.v))}
  items.forEach(i=>{i.packed=!!pk[i.id]});
  items.sort((a,b)=>(a.ord||0)-(b.ord||0));shop.sort((a,b)=>(a.ord||0)-(b.ord||0));
  stays.sort((a,b)=>(a.from||"9").localeCompare(b.from||"9")||(a.ord||0)-(b.ord||0));legs.sort((a,b)=>(a.ord||0)-(b.ord||0));others.sort((a,b)=>(a.ord||0)-(b.ord||0));
  S={items,shop,info,departure:cfg.departure??"2026-12-19",budget:cfg.budget??"",notes:cfg.notes??"",campsite:cfg.campsite??"",
-  stays,legs,others,acts,spent,odo:cfg.odo??"13000",kmlLow:cfg.kmlLow??"12",kmlHigh:cfg.kmlHigh??"14",fuelPrice:cfg.fuelPrice??"25.85",buffer:cfg.buffer??"10",tripName:cfg.tripName??"",homeLat:cfg.homeLat??"",homeLon:cfg.homeLon??"",totalBudget:cfg.totalBudget??"",camping:cfg.camping!=="0",home:cfg.home??"Jeffreys Bay",backKm:cfg.backKm??"",dailyKm:cfg.dailyKm??"30"};
+  stays,legs,others,acts,spent,books,fills,odo:cfg.odo??"13000",kmlLow:cfg.kmlLow??"12",kmlHigh:cfg.kmlHigh??"14",fuelPrice:cfg.fuelPrice??"25.85",buffer:cfg.buffer??"10",tripName:cfg.tripName??"",homeLat:cfg.homeLat??"",homeLon:cfg.homeLon??"",totalBudget:cfg.totalBudget??"",camping:cfg.camping!=="0",home:cfg.home??"Jeffreys Bay",backKm:cfg.backKm??"",dailyKm:cfg.dailyKm??"30"};
 }
 let pushT=null;
 function dirty(k){D[k]=++P.seq}
@@ -401,6 +404,8 @@ function commitShop(r){const{name,qty,est,act,done,link,ord}=r;put("s:"+r.id,{na
 function commitCfg(k,v){S[k]=v;put("c:"+k,v);changed()}
 function commitInfo(k,v){S.info[k]=!!v;put("n:"+k,!!v);changed()}
 function commitStay(h){const{kind,name,from,to,rate,extra,notes,km,ord,lat,lon}=h;put("h:"+h.id,{kind,name,from,to,rate,extra,notes,km:km||"",ord,lat:lat||"",lon:lon||"",paid:h.paid||""});changed()}
+function commitFill(f){put("f:"+f.id,{litres:f.litres||"",amt:f.amt||"",odo:f.odo||"",date:f.date||"",ord:f.ord});changed()}
+function commitBook(b){put("b:"+b.id,{name:b.name||"",kind:b.kind||"other",date:b.date||"",time:b.time||"",ref:b.ref||"",phone:b.phone||"",addr:b.addr||"",notes:b.notes||"",sid:b.sid||"",ord:b.ord});changed()}
 function commitSpent(x){put("x:"+x.id,{amt:x.amt||"",note:x.note||"",cat:x.cat||"food",date:x.date||"",ord:x.ord});changed()}
 function commitAct(a){put("a:"+a.id,{name:a.name,date:a.date||"",time:a.time||"",place:a.place||"",cost:a.cost||"",notes:a.notes||"",booked:a.booked||"",sid:a.sid||"",ord:a.ord});changed()}
 function commitLeg(l){put("l:"+l.id,{name:l.name,km:l.km,ord:l.ord});changed()}
@@ -501,8 +506,20 @@ document.addEventListener("focusout",()=>{if(pendingRender)setTimeout(()=>{const
 function genCode(){const A="23456789ABCDEFGHJKMNPQRSTUVWXYZ",b=new Uint8Array(12);crypto.getRandomValues(b);return[...b].map(x=>A[x%A.length]).join("")}
 function makeInvite(){return"VBCAMP1:"+btoa(JSON.stringify({u:P.conn.u,k:P.conn.k,c:P.conn.c})).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function inviteMessage(){return"Join our holiday plan! Open Holiday Planner, tap the sync button at the top, choose “Join with an invite” and paste this:\n\n"+makeInvite()}
-function parseInvite(t){const m=/VBCAMP1:([A-Za-z0-9_-]+)/.exec(t||"");if(!m)return null;
- try{let b=m[1].replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";const o=JSON.parse(atob(b));if(o.u&&o.k&&o.c)return{u:o.u,k:o.k,c:o.c}}catch(e){}return null}
+function cleanInviteText(t){return String(t||"").replace(/[\u200B-\u200D\uFEFF\u00A0]/g,"").replace(/[\s\r\n\t"'<>`*]+/g,"")}
+function decodeInvite(x){try{let b=x.replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";const o=JSON.parse(atob(b));if(o.u&&o.k&&o.c)return{u:o.u,k:o.k,c:o.c}}catch(e){}return null}
+function parseInvite(t){
+ for(const src of[String(t||""),cleanInviteText(t)]){
+  const m=/vbcamp1:([A-Za-z0-9_-]+)/i.exec(src);if(!m)continue;
+  for(let n=m[1].length;n>=Math.max(20,m[1].length-60);n--){const r=decodeInvite(m[1].slice(0,n));if(r)return r}
+ }
+ return null}
+function inviteProblem(t){
+ const m=/vbcamp1:([A-Za-z0-9_-]+)/i.exec(cleanInviteText(t));
+ if(!m)return"That doesn't look like an invite code. It should start with VBCAMP1:";
+ if(m[1].length>20&&m[1]===m[1].toLowerCase())return"This code has been changed to all lowercase letters, probably by WhatsApp, and that can't be repaired. Ask for the code again, and send it on its own as a copied message, not retyped.";
+ return"The code looks damaged or cut short. Copy the whole message again, from VBCAMP1: to the very end, and paste it here.";
+}
 function cleanUrl(u){u=(u||"").trim().replace(/\/+$/,"");if(!/^https:\/\//.test(u)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u))throw new Error("The project URL must start with https://");return u}
 async function createTrip(u,k){
  u=cleanUrl(u);k=(k||"").trim();if(!k)throw new Error("Paste the project's anon public key");
@@ -512,7 +529,7 @@ async function createTrip(u,k){
  markAllDirty();P.cursor=null;persist();setStatus();await sync();
 }
 async function joinTrip(text){
- const inv=parseInvite(text);if(!inv)throw new Error("That doesn't look like an invite code");
+ const inv=parseInvite(text);if(!inv)throw new Error(inviteProblem(text));
  cleanUrl(inv.u);const old={conn:P.conn,sess:P.sess};P.conn={...inv,t:null};P.sess=null;
  try{await ensureSession();P.conn.t=await raw("/rest/v1/rpc/join_trip",{p_code:inv.c},"POST",{Authorization:"Bearer "+P.sess.at})}
  catch(e){P.conn=old.conn;P.sess=old.sess;throw e}
@@ -659,6 +676,7 @@ function vCamping(){
   <div class="card tile"><b>${s.rem}</b><span>items remaining</span></div>
   <div class="card tile"><b>${s.bought}</b><span>marked purchased</span></div>
   <div class="card tile"><b>${s.need}</b><span>still need to buy</span></div></div>
+ ${packCard()}
  ${s.essLeft.length?`<button class="card tile warn" style="width:100%;margin-top:12px" data-go="overview"><b>${s.essLeft.length} essential items not packed yet</b><span>Tap to see what's outstanding →</span></button>`:`<div class="card tile" style="margin-top:12px;background:#e8f1e3"><b>🎉 All essentials packed</b></div>`}
  <h2>Checklists</h2><div class="gcat">${cats}</div>`;
 }
@@ -675,6 +693,7 @@ function vDashboard(){
    <div class="dep"><label for="dep">Departure date</label><input type="date" id="dep" value="${esc(S.departure)}"></div></div></div>
  </section>
  ${noPlan()?loadCard():""}
+ ${todayCard()}
  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">🗓️ Where we stay</h3>${tl}
   <button class="btn alt sm" style="margin-top:10px" data-go="plan">Open plan</button></div>
  <button class="card tile" style="width:100%;margin-top:12px;text-align:left" data-fp="summary"><b>💰 ${fmtR(t.grand)}${bud?` of ${fmtR(bud)}`:""}</b><span>${tot_any()?`Spent ${fmtR(spentTotals().tot)} so far · `:""}${t.nights} night${t.nights===1?"":"s"} · ${fmtN(t.kmTot)} km driving · ${bud?(t.grand>bud?`<span class="over">over budget by ${fmtR(t.grand-bud)}</span>`:`${fmtR(bud-t.grand)} left`):"tap for the finances"} →</span></button>
@@ -879,8 +898,8 @@ function holTotals(){
 const pTab=()=>ui.pp||"over",fTab=()=>ui.fp||"summary";
 function planPills(){
  const t=holTotals(),tab=pTab();
- const P=[["over","🗺️","Overview",t.nights?`${t.nights} nights`:"Map"],["stays","📍","Stops",`${S.stays.length} stop${S.stays.length===1?"":"s"}`],["acts","🎟️","Activities",`${S.acts.length} planned`],["driving","🚗","Driving",`${fmtN(t.kmTot)} km`]];
- return P.map(([id,ic,l,a])=>`<button type="button" class="hp ${tab===id?"on":""}" data-pp="${id}"><span>${ic} ${l}</span><small>${a}</small></button>`).join("");
+ const P=[["over","🗺️","Overview",t.nights?`${t.nights} nights`:"Map"],["stays","📍","Stops",`${S.stays.length} stop${S.stays.length===1?"":"s"}`],["acts","🎟️","Activities",`${S.acts.length} planned`],["driving","🚗","Driving",`${fmtN(t.kmTot)} km`],["books","📒","Bookings",`${S.books.length} saved`]];
+ return P.map(([id,ic,l,a])=>`<button type="button" class="hp ${tab===id?"on":""}" data-pp="${id}"><span class="ic">${ic}</span><span>${l}</span><small>${a}</small></button>`).join("");
 }
 function finPills(){
  const t=holTotals(),tab=fTab(),sp=spentTotals().tot;
@@ -990,7 +1009,7 @@ function tabDriving(){
 function vPlan(){
  return `<h2 style="margin-top:18px">Plan</h2>
  <div class="sticky"><div class="hpills" id="pPills">${planPills()}</div></div>
- <div style="margin-top:12px">${pTab()==="driving"?tabDriving():pTab()==="stays"?tabStays():pTab()==="acts"?tabActs():tabOver()}</div>`;
+ <div style="margin-top:12px">${pTab()==="driving"?tabDriving():pTab()==="stays"?tabStays():pTab()==="acts"?tabActs():pTab()==="books"?tabBooks():tabOver()}</div>`;
 }
 
 /* ---- spent so far ---- */
@@ -1001,6 +1020,7 @@ function paidItems(){
  S.stays.forEach(h=>{if(h.paid&&stayCost(h)>0)o.push({cat:"stay",amt:stayCost(h),note:stopName(h),date:h.from||"",tab:"stay"})});
  S.others.forEach(x=>{if(x.paid&&num(x.amt)>0)o.push({cat:"food",amt:num(x.amt),note:x.name,date:"",tab:"costs"})});
  S.acts.forEach(a=>{if(a.booked&&num(a.cost)>0)o.push({cat:"act",amt:num(a.cost),note:a.name,date:a.date||"",tab:"acts"})});
+ S.fills.forEach(f=>{if(num(f.amt)>0)o.push({cat:"fuel",amt:num(f.amt),note:`Fuel${num(f.litres)?" "+fmtN1(num(f.litres))+" L":""}`,date:f.date||"",tab:"fuel"})});
  if(S.camping)S.shop.forEach(r=>{if(r.done&&num(r.act)>0)o.push({cat:"food",amt:num(r.act),note:r.name,date:"",tab:"shop"})});
  return o;
 }
@@ -1046,7 +1066,7 @@ function tabSpent(){
   <button class="btn full" type="submit">Add expense</button></div></form>
  <div class="card" style="margin:12px 0" id="xSum">${spentSummary()}</div>
  <div id="xList">${h||(paidItems().length?"":`<div class="empty">Nothing logged yet.<br>Add what you spend as you go.</div>`)}</div>
- ${paidItems().length?`<div class="agr">✅ Ticked off in your plan</div><div class="card" id="xAuto">${paidItems().map(x=>`<div class="kpi"><span>${XCATS[x.cat].split(" ")[0]} ${esc(x.note||"Item")}${x.date?` <small style="color:var(--mute)">${esc(wxShort(x.date))}</small>`:""}</span><b>${fmtR(x.amt)}</b></div>`).join("")}<small style="color:var(--mute)">These count as spent automatically. Untick them in Stay, Costs, Activities or Shopping to remove them.</small></div>`:""}`;
+ ${paidItems().length?`<div class="agr">✅ From your plan and fuel log</div><div class="card" id="xAuto">${paidItems().map(x=>`<div class="kpi"><span>${XCATS[x.cat].split(" ")[0]} ${esc(x.note||"Item")}${x.date?` <small style="color:var(--mute)">${esc(wxShort(x.date))}</small>`:""}</span><b>${fmtR(x.amt)}</b></div>`).join("")}<small style="color:var(--mute)">These count as spent automatically. Untick them in Stay, Costs, Activities or Shopping to remove them. Fuel fill-ups come from the Fuel tab.</small></div>`:""}`;
 }
 
 /* ---- weather ---- */
@@ -1066,7 +1086,7 @@ async function refreshWx(){
  const pts=[];if(hasLL({lat:S.homeLat,lon:S.homeLon}))pts.push({lat:S.homeLat,lon:S.homeLon});S.stays.filter(hasLL).forEach(h=>pts.push(h));
  const seen=new Set();let ch=false;
  await Promise.all(pts.filter(p=>{const k=wxK(p.lat,p.lon);if(seen.has(k))return false;seen.add(k);return true}).map(async p=>{try{if(await wxLoad(p.lat,p.lon))ch=true}catch(e){}}));
- if(ch&&(ui.view==="plan"||ui.view==="dashboard"))render(true);
+ if(ch&&(ui.view==="plan"||ui.view==="dashboard"||ui.view==="camping"))render(true);
 }
 function wxPlace(d){
  sortStays();const n=dayN(d);let st=S.stays.find(h=>{const a=dayN(h.from),b=dayN(h.to);return a!=null&&b!=null&&n>=a&&n<b});
@@ -1137,6 +1157,170 @@ function actCard(a){
   <label class="mini" style="margin-top:8px">Notes<input data-af="notes" value="${esc(a.notes)}" placeholder="Booking ref, what to bring…"></label>
   ${a.place?`<a class="btn alt sm" style="margin-top:10px" href="${esc(mapsLink(a.place))}" target="_blank" rel="noopener">📍 Open in Google Maps</a>`:""}</div>`;
 }
+/* ---- fuel fill-ups ---- */
+const r1=x=>Math.round(x*10)/10;
+function fillStats(){
+ const f=S.fills.filter(x=>num(x.litres)>0);
+ const lit=f.reduce((a,x)=>a+num(x.litres),0),amt=f.reduce((a,x)=>a+num(x.amt),0);
+ const wp=f.filter(x=>num(x.amt)>0),ppl=wp.length?wp.reduce((a,x)=>a+num(x.amt),0)/wp.reduce((a,x)=>a+num(x.litres),0):0;
+ const last=f.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")||(a.ord||0)-(b.ord||0)).filter(x=>num(x.amt)>0&&num(x.litres)>0).pop();
+ const lastPpl=last?num(last.amt)/num(last.litres):0;
+ const o=f.filter(x=>num(x.odo)>0).sort((a,b)=>num(a.odo)-num(b.odo));
+ let dist=0,l2=0;for(let i=1;i<o.length;i++){const d=num(o[i].odo)-num(o[i-1].odo);if(d>0){dist+=d;l2+=num(o[i].litres)}}
+ return{n:f.length,lit,amt,ppl,lastPpl,kml:l2>0?dist/l2:0,kmlN:o.length,dist};
+}
+function fillSummary(){
+ const q=fillStats(),t=holTotals();
+ if(!q.n)return`<div style="color:var(--mute)">Log each fill-up below. After two fill-ups with the odometer, you'll see your real km per litre.</div>`;
+ return`<div class="kpi" style="border:0"><span><b>Fuel bought so far</b></span><b>${fmtR(q.amt)}</b></div>
+ <div class="kpi"><span>Litres</span><b>${fmtN1(q.lit)} L</b></div>
+ ${q.ppl?`<div class="kpi"><span>Average price per litre</span><b>${fmtR(q.ppl)}</b></div>`:""}
+ ${q.kml?`<div class="kpi"><span>Your real fuel use</span><b>${fmtN1(q.kml)} km/l</b></div><small style="color:var(--mute)">Worked out from ${q.kmlN} fill-ups over ${fmtN(q.dist)} km. It assumes you fill the tank each time.</small>`:`<small style="color:var(--mute)">Add the odometer to two or more fill-ups to see km per litre.</small>`}
+ <div class="kpi"><span>Planned fuel budget</span><b>${fmtR(t.fuel)}</b></div>
+ <div class="kpi"><span>${q.amt>t.fuel?"Over the fuel budget by":"Fuel budget left"}</span><b class="${q.amt>t.fuel?"over":""}">${fmtR(Math.abs(t.fuel-q.amt))}</b></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${q.lastPpl?`<button type="button" class="btn alt sm" data-act="usefuelprice">Use R${fmtN1(q.lastPpl)}/l as the petrol price</button>`:""}${q.kml?`<button type="button" class="btn alt sm" data-act="usekml">Use ${fmtN1(q.kml)} km/l in the plan</button>`:""}</div>`;
+}
+function fillRow(x){
+ return`<div class="xrow" data-fid="${x.id}"><div class="r1" style="grid-template-columns:1fr 1fr"><label class="mini">Litres<input data-ff="litres" inputmode="decimal" value="${esc(x.litres)}" placeholder="0"></label><label class="mini">Total paid (R)<input data-ff="amt" inputmode="decimal" value="${esc(x.amt)}" placeholder="0"></label></div>
+ <div class="r2" style="grid-template-columns:1fr 1fr 40px"><label class="mini">Odometer (km)<input data-ff="odo" inputmode="decimal" value="${esc(x.odo)}" placeholder="optional"></label><label class="mini">Date<input type="date" data-ff="date" value="${esc(x.date)}"></label><button class="x" data-act="fdel" aria-label="Delete fill-up">✕</button></div></div>`;
+}
+function fillSection(){
+ const list=S.fills.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.ord||0)-(a.ord||0));
+ const lastOdo=S.fills.map(x=>num(x.odo)).filter(Boolean).sort((a,b)=>b-a)[0]||"";
+ return`<div class="ghead"><span>⛽ Fill-ups</span><small>${S.fills.length}</small></div>
+ <form class="card sadd" data-form="fill" style="grid-template-columns:1fr 1fr"><label><span class="mini">Litres</span><input name="litres" inputmode="decimal" required placeholder="e.g. 32.5" autocomplete="off"></label><label><span class="mini">Total paid (R)</span><input name="amt" inputmode="decimal" placeholder="e.g. 840"></label>
+  <label><span class="mini">Odometer (km)</span><input name="odo" inputmode="decimal" placeholder="${lastOdo?"after "+fmtN(lastOdo):"optional"}"></label><label><span class="mini">Date</span><input type="date" name="date" value="${esc(isoToday())}"></label>
+  <button class="btn full" type="submit">Add fill-up</button></form>
+ <div class="card" style="margin:12px 0" id="fillSum">${fillSummary()}</div>
+ <div id="fillList">${list.map(fillRow).join("")}</div>`;
+}
+
+/* ---- sea & surf (Vic Bay) ---- */
+const VIC={lat:-33.9966,lon:22.5565},VIC_SEA={lat:-34.05,lon:22.56};
+const TIDE_URL="https://www.surf-forecast.com/breaks/Victoria-Bay/tides/latest",SURF_URL="https://www.surf-forecast.com/breaks/Victoria-Bay/forecasts/latest";
+const SEA={c:{},t:0};try{SEA.c=JSON.parse(localStorage.getItem("vb-sea")||"{}")}catch(e){}
+const nearVic=p=>p&&hasLL(p)&&hav({lat:+p.lat,lon:+p.lon},VIC)<=12;
+const hasVicStay=()=>S.stays.some(nearVic);
+const cardinal=d=>d==null?"":["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"][Math.round(((+d%360)+360)%360/22.5)%16];
+async function refreshSea(){
+ if(!hasVicStay())return;
+ if(SEA.c.t&&Date.now()-SEA.c.t<3*3600e3)return;
+ if(SEA.t&&Date.now()-SEA.t<10*60e3)return;SEA.t=Date.now();
+ const base="https://marine-api.open-meteo.com/v1/marine?latitude="+VIC_SEA.lat+"&longitude="+VIC_SEA.lon+"&daily=wave_height_max,wave_period_max,wave_direction_dominant,swell_wave_height_max,swell_wave_period_max,swell_wave_direction_dominant&timezone=auto&forecast_days=";
+ let j;try{j=await getJSON(base+"16",12000)}catch(e){try{j=await getJSON(base+"7",12000)}catch(e2){return}}
+ const d=j.daily;if(!d||!d.time)return;const out={};
+ d.time.forEach((t,i)=>{out[t]={h:d.wave_height_max?d.wave_height_max[i]:null,p:d.wave_period_max?d.wave_period_max[i]:null,dir:d.wave_direction_dominant?d.wave_direction_dominant[i]:null,sh:d.swell_wave_height_max?d.swell_wave_height_max[i]:null,sp:d.swell_wave_period_max?d.swell_wave_period_max[i]:null,sd:d.swell_wave_direction_dominant?d.swell_wave_direction_dominant[i]:null}});
+ SEA.c={t:Date.now(),d:out};try{localStorage.setItem("vb-sea",JSON.stringify(SEA.c))}catch(e){}
+ if(ui.view==="plan"||ui.view==="dashboard")render(true);
+}
+function seaDay(d){
+ const p=wxPlace(d);if(!p||!nearVic(p))return null;
+ const r=SEA.c.d&&SEA.c.d[d];if(!r)return null;
+ const h=r.sh!=null?r.sh:r.h,pe=r.sp!=null?r.sp:r.p,di=r.sd!=null?r.sd:r.dir;
+ if(h==null)return null;return{h,p:pe,dir:cardinal(di),max:r.h};
+}
+function seaLine(d){
+ const s=seaDay(d);if(!s)return"";
+ return`<div style="margin:4px 0 6px">🌊 Swell <b>${(+s.h).toFixed(1)} m</b>${s.p!=null?` at ${Math.round(s.p)} s`:""}${s.dir?` from the ${s.dir}`:""} <small style="color:var(--mute)">(open sea, indicative)</small></div>`;
+}
+function seaCard(){
+ if(!hasVicStay())return"";
+ const days=wxDays().map(d=>({d,s:seaDay(d)})).filter(x=>x.s);
+ return`<div class="card" style="margin-bottom:14px"><b>🌊 Sea & surf at Vic Bay</b>
+ ${days.length?`<div class="wxs" style="margin-top:10px">${days.map(({d,s})=>`<div class="wxd"><b>${esc(wxShort(d))}</b><span class="wi">🌊</span><b>${(+s.h).toFixed(1)} m</b><small>${s.p!=null?Math.round(s.p)+" s":"–"}</small><small>${esc(s.dir||"")}</small></div>`).join("")}</div>
+ <small style="color:var(--mute)">Swell height, period and the direction it comes from. This is an open-sea forecast, so waves in the bay are often smaller. Use it as a guide only.</small>`:`<p style="color:var(--mute);margin:6px 0">${Object.keys(SEA.c).length?"Swell forecast appears here for your camping days.":"Swell forecast needs internet. Open this page online to load it."}</p>`}
+ <div class="sga"><a class="btn alt sm" href="${TIDE_URL}" target="_blank" rel="noopener">🕒 Tide times</a><a class="btn alt sm" href="${SURF_URL}" target="_blank" rel="noopener">🏄 Surf forecast</a></div>
+ <small style="color:var(--mute)">Tide times open on surf-forecast.com, which uses the Kaaimans River Mouth tide station about 1 km from the bay. I don't show tide times inside the app, because the free data isn't accurate enough near the coast.</small></div>`;
+}
+
+/* ---- bookings & contacts ---- */
+const BKINDS={stay:"🏕️ Stay",act:"🎟️ Activity",trans:"🚗 Transport",other:"📌 Other"};
+const telHref=p=>"tel:"+String(p||"").replace(/[^\d+]/g,"");
+function bookBtns(b){
+ const call=String(b.phone||"").replace(/[^\d+]/g,"").length>=5;
+ return`${call?`<a class="btn alt sm bcall" href="${esc(telHref(b.phone))}">📞 Call</a>`:""}${(b.addr||b.name)?`<a class="btn alt sm bmap" href="${esc(mapsLink(b.addr||b.name))}" target="_blank" rel="noopener">📍 Map</a>`:""}`;
+}
+function bookCard(b){
+ return`<div class="card bkc" data-bid="${b.id}"><div class="ahead"><input data-bf="name" value="${esc(b.name)}" placeholder="What is booked?" aria-label="Booking name"><button class="x" data-act="bdel" aria-label="Delete ${esc(b.name)}">✕</button></div>
+ <div class="hgrid"><label class="mini">Type<select data-bf="kind">${Object.entries(BKINDS).map(([k,l])=>`<option value="${k}" ${b.kind===k?"selected":""}>${l}</option>`).join("")}</select></label><label class="mini">Date<input type="date" data-bf="date" value="${esc(b.date)}"></label></div>
+ <div class="hgrid"><label class="mini">Time (check-in, pick-up…)<input type="time" data-bf="time" value="${esc(b.time)}"></label><label class="mini">Booking reference<input data-bf="ref" value="${esc(b.ref)}" placeholder="e.g. AB12345" autocapitalize="characters"></label></div>
+ <label class="mini" style="margin-top:8px">Phone<input type="tel" data-bf="phone" inputmode="tel" value="${esc(b.phone)}" placeholder="e.g. 044 123 4567"></label>
+ <label class="mini" style="margin-top:8px">Address<input data-bf="addr" value="${esc(b.addr)}" placeholder="Street address or place"></label>
+ <label class="mini" style="margin-top:8px">Notes<input data-bf="notes" value="${esc(b.notes)}" placeholder="Gate code, what to bring, cancellation…"></label>
+ <div class="bbtn" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${bookBtns(b)}</div></div>`;
+}
+const sortedBooks=()=>S.books.slice().sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||(a.time||"").localeCompare(b.time||"")||(a.ord||0)-(b.ord||0));
+function tabBooks(){
+ const list=sortedBooks();sortStays();
+ const missing=S.stays.filter(h=>!S.books.some(b=>b.sid===h.id));
+ return`<p style="color:var(--mute);font-size:.85rem;margin:4px 2px 10px">Keep booking references, phone numbers and addresses in one place. Tap Call or Map when you need them, even without signal.</p>
+ <form class="card sadd" data-form="book"><label class="full"><span class="mini">Add a booking or contact</span><input name="name" required placeholder="e.g. Knysna guest house, Boat cruise"></label>
+ <label><span class="mini">Type</span><select name="kind">${Object.entries(BKINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label><label><span class="mini">Date</span><input type="date" name="date"></label>
+ <button class="btn full" type="submit">Add</button></form>
+ ${missing.length?`<button type="button" class="btn alt sm" style="margin:10px 0" data-act="bstops">＋ Add one for each stop (${missing.length})</button>`:""}
+ <div id="bList">${list.map(bookCard).join("")||`<div class="empty">No bookings saved yet.<br>Add your campsite and guest house first.</div>`}</div>`;
+}
+
+/* ---- Today ---- */
+function tripRange(){
+ const fr=S.stays.map(h=>h.from).filter(Boolean).sort(),to=S.stays.map(h=>h.to).filter(Boolean).sort();
+ return fr.length&&to.length?{a:fr[0],b:to[to.length-1]}:null;
+}
+function todayCard(){
+ const td=isoToday(),r=tripRange();if(!r||td<r.a||td>r.b)return"";
+ sortStays();const n=dayN(td),total=dayN(r.b)-dayN(r.a)+1,dayNo=n-dayN(r.a)+1;
+ const stay=S.stays.find(h=>{const a=dayN(h.from),b=dayN(h.to);return a!=null&&b!=null&&n>=a&&n<b});
+ const arr=S.stays.filter(h=>h.from===td);
+ const rows=[];
+ if(stay)rows.push(`<div class="ar"><span class="tm">${(KINDS[stay.kind]||"🛏️").split(" ")[0]}</span><span>Staying at <b>${esc(stopName(stay))}</b></span></div>`);
+ else if(td===r.b)rows.push(`<div class="ar"><span class="tm">🏠</span><span>Last day. Heading home to <b>${esc(homeName())}</b></span></div>`);
+ arr.forEach(h=>rows.push(`<div class="ar"><span class="tm">🚗</span><span>Travel day to <b>${esc(stopName(h))}</b>${num(h.km)?` · ${fmtN(num(h.km))} km`:""}</span></div>`));
+ const acts=sortedActs().filter(a=>a.date===td);
+ acts.forEach(a=>rows.push(`<div class="ar"><span class="tm">${esc(timeTxt(a.time))||"🎟️"}</span><span><b>${esc(a.name||"Activity")}</b>${a.place?`<br><a href="${esc(mapsLink(a.place))}" target="_blank" rel="noopener" style="font-size:.85rem">📍 ${esc(a.place)}</a>`:""}${num(a.cost)?`<br><small style="color:var(--mute)">${fmtR(num(a.cost))}${a.booked?" · booked":""}</small>`:""}</span></div>`));
+ sortedBooks().filter(b=>b.date===td).forEach(b=>rows.push(`<div class="ar"><span class="tm">${esc(b.time)||"📒"}</span><span><b>${esc(b.name)}</b>${b.ref?`<br><small>Ref: <b>${esc(b.ref)}</b></small>`:""}<br>${bookBtns(b)}</span></div>`));
+ const w=wxDay(td),al=w?wxAlerts([{d:td,w}]):[];
+ const tom=new Date((n+1)*864e5).toISOString().slice(0,10),tw=tom<=r.b?wxDay(tom):null,ta=tom<=r.b?sortedActs().find(a=>a.date===tom):null;
+ const q=spentTotals();
+ return`<div class="card today" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>📍 Today</b><small style="color:var(--mute)">Day ${dayNo} of ${total}</small></div>
+ <div style="font-weight:600;margin:2px 0 8px">${esc(longDate(td))}</div>
+ ${rows.join("")}
+ ${wxDayLine(td)}${seaLine(td)}${al.length?`<div class="wxa">${al.join("<br>")}</div>`:""}
+ ${!acts.length?`<div style="color:var(--mute);margin:6px 0">Nothing planned today. <button type="button" class="linkb" data-act="actadd" data-date="${esc(td)}">Add an activity</button></div>`:""}
+ <div class="kpi"><span>Spent today</span><b>${fmtR(q.today)}</b></div>
+ ${q.perDay!=null?`<div class="kpi"><span>Left per remaining day</span><b class="${q.perDay<0?"over":""}">${fmtR(q.perDay)}</b></div>`:""}
+ ${tom<=r.b?`<div style="margin-top:8px;color:var(--mute);font-size:.88rem"><b>Tomorrow:</b> ${tw?`${WXI(tw.code)} ${Math.round(tw.hi)}° / ${Math.round(tw.lo)}°`:"forecast not available yet"}${ta?` · ${esc(ta.name)}${ta.time?" at "+esc(ta.time):""}`:""}</div>`:""}
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn sm" data-fp="spent">＋ Add expense</button><button type="button" class="btn alt sm" data-pp="acts">Activities</button><button type="button" class="btn alt sm" data-pp="books">Bookings</button></div></div>`;
+}
+
+/* ---- forecast-based packing tips ---- */
+const PACKTIPS={
+ rain:{ic:"🌧️",t:"Rain is likely",items:[{n:"Tarp or rain cover for the cooking area",c:"A",k:"tarp"},{n:"Waterproof dry bags",c:"J",k:"dry bag"},{n:"Spare dry clothes in a sealed bag",c:"D",k:"spare dry"},{n:"Mop or sponge for the tent",c:"J",k:"sponge"}]},
+ wind:{ic:"💨",t:"Strong wind is forecast",items:[{n:"Extra guy ropes",c:"A",k:"guy rope"},{n:"Heavy-duty storm pegs",c:"A",k:"storm peg"},{n:"Spare tent pegs",c:"A",k:"spare tent peg"},{n:"Wind shield for the stove",c:"B",k:"wind shield"}]},
+ heat:{ic:"☀️",t:"Hot days ahead",items:[{n:"Shade sail or gazebo",c:"J",k:"shade"},{n:"Extra drinking water (5 L+)",c:"C",k:"extra drinking water"},{n:"Rehydration sachets",c:"F",k:"rehydration"},{n:"Sunscreen SPF 50+",c:"E",k:"sunscreen"}]},
+ cold:{ic:"🥶",t:"Cold nights ahead",items:[{n:"Beanie and warm socks",c:"D",k:"beanie"},{n:"Hot water bottle",c:"J",k:"hot water bottle"},{n:"Extra blankets",c:"J",k:"extra blanket"}]}
+};
+function packNeeds(){
+ const out={rain:[],wind:[],heat:[],cold:[]};
+ S.stays.filter(h=>h.kind==="camp").forEach(h=>{
+  const a=dayN(h.from),b=dayN(h.to);if(a==null||b==null)return;
+  for(let n=a;n<b;n++){const d=new Date(n*864e5).toISOString().slice(0,10),w=wxDay(d);if(!w)continue;
+   if(w.rain!=null&&w.rain>=60)out.rain.push(d);
+   if((w.gust!=null&&w.gust>=50)||(w.wind!=null&&w.wind>=35))out.wind.push(d);
+   if(w.hi!=null&&w.hi>=30)out.heat.push(d);
+   if(w.lo!=null&&w.lo<=10)out.cold.push(d)}
+ });
+ return out;
+}
+const hasItem=k=>S.items.some(i=>(i.name||"").toLowerCase().includes(k));
+function packCard(){
+ if(!S.camping)return"";
+ const nd=packNeeds(),keys=Object.keys(nd).filter(k=>nd[k].length);
+ if(!keys.length)return"";
+ return`<div class="card" style="margin-top:12px"><b>🎒 Pack for the forecast</b><p style="color:var(--mute);font-size:.85rem;margin:4px 0 8px">Based on the weather forecast for your camping days. Tap ＋ Add to put an item on your checklist.</p>
+ ${keys.map(k=>{const t=PACKTIPS[k],days=nd[k].slice(0,3).map(wxShort).join(", ")+(nd[k].length>3?` +${nd[k].length-3} more`:"");
+  return`<div style="padding:8px 0;border-top:1px dashed var(--line)"><b>${t.ic} ${t.t}</b> <small style="color:var(--mute)">${esc(days)}</small>${t.items.map(i=>{const on=hasItem(i.k);return`<div class="kpi" style="border:0;padding:4px 0"><span>${esc(i.n)}</span>${on?`<small style="color:var(--forest);font-weight:700">✓ on your list</small>`:`<button type="button" class="btn sm" data-act="packadd" data-p="${k}" data-i="${t.items.indexOf(i)}">＋ Add</button>`}</div>`}).join("")}</div>`}).join("")}</div>`;
+}
+
 /* ---- ideas for your stops (researched Dec 2026; prices are estimates for 2 adults, confirm before you go) ---- */
 const SUG_CATS={hike:"🥾 Hikes",beach:"🏖️ Beach",coffee:"☕ Coffee",market:"🧺 Markets",view:"🌅 Views",out:"🚤 Outings"};
 const SUG_AREAS={vic:"🏕️ Victoria Bay & Wilderness",kny:"🏡 Knysna & Sedgefield"};
@@ -1217,7 +1401,8 @@ function dayPanelHTML(){
  const rows=[];
  arr.forEach(h=>rows.push(`<div class="ar"><span class="tm">🚗</span><span>Travel to <b>${esc(stopName(h))}</b>${num(h.km)?` · ${fmtN(num(h.km))} km`:""}</span></div>`));
  acts.forEach(a=>rows.push(`<div class="ar"><span class="tm">${esc(timeTxt(a.time))||"🎟️"}</span><span><b>${esc(a.name||"Activity")}</b>${a.place?`<br><small style="color:var(--mute)">${esc(a.place)}</small>`:""}${num(a.cost)?`<br><small style="color:var(--mute)">${fmtR(num(a.cost))}${a.booked?" · booked":""}</small>`:(a.booked?`<br><small style="color:var(--mute)">booked</small>`:"")}</span></div>`));
- return`<div class="dayp"><b>${esc(longDate(d))}</b><div style="color:var(--mute);margin:2px 0 6px">${stay?`${(KINDS[stay.kind]||"").split(" ")[0]} Staying at ${esc(stopName(stay))}`:"No stay booked"}</div>${wxDayLine(d)}${rows.join("")||`<div style="color:var(--mute)">Nothing planned yet.</div>`}
+ sortedBooks().filter(b=>b.date===d).forEach(b=>rows.push(`<div class="ar"><span class="tm">${esc(b.time)||"📒"}</span><span><b>${esc(b.name)}</b>${b.ref?`<br><small>Ref: ${esc(b.ref)}</small>`:""}</span></div>`));
+ return`<div class="dayp"><b>${esc(longDate(d))}</b><div style="color:var(--mute);margin:2px 0 6px">${stay?`${(KINDS[stay.kind]||"").split(" ")[0]} Staying at ${esc(stopName(stay))}`:"No stay booked"}</div>${wxDayLine(d)}${seaLine(d)}${rows.join("")||`<div style="color:var(--mute)">Nothing planned yet.</div>`}
   <button type="button" class="btn alt sm" style="margin-top:10px" data-act="actadd" data-date="${esc(d)}">＋ Add an activity this day</button></div>`;
 }
 function actSummaryCard(){
@@ -1501,7 +1686,7 @@ function tabOver(){
   <div id="planMap"><div class="mapmsg">Loading map…</div></div>
   <div class="mapNote" style="color:var(--mute);font-size:.82rem;margin-top:6px">${esc(GEO.msg)}</div><button type="button" class="btn alt sm" style="margin-top:8px" data-act="recalc">↻ Recalculate distances</button>
   ${need?`<div class="notice" style="margin-top:10px">Each leg's distance is worked out as soon as both ends are on the map. Set a map location for ${!hasLL({lat:S.homeLat,lon:S.homeLon})?"your starting point":"each stop"} on the <a href="#plan" data-pp="stays">Stops tab</a>.</div>`:""}</div>
- ${wxCard()}${calendarHTML()}${actSummaryCard()}${itineraryHTML()}`;
+ ${wxCard()}${seaCard()}${calendarHTML()}${actSummaryCard()}${itineraryHTML()}`;
 }
 
 /* ---- Finances tab ---- */
@@ -1548,6 +1733,7 @@ function tabFinFuel(){
   <p style="color:var(--mute);font-size:.8rem;margin:8px 0 0">Petrol 95 at the coast was R25.85 per litre in December 2026. Check the pump price when you fill up.</p></div>
  <div class="ghead"><span>Fuel needed</span></div>
  <div class="card" id="hFuel">${holFuel()}</div>
+${fillSection()}
  <div class="card" style="margin-top:12px"><div class="kpi" style="border:0"><span>Driving<small style="display:block;color:var(--mute);font-weight:400">Route, everyday driving and day trips</small></span><b id="hKm2">${fmtN(t.kmTot)} km</b></div>
   <button class="btn alt sm" data-pp="driving" data-go="plan" style="margin-top:6px">Change driving on the Plan tab</button></div>`;
 }
@@ -1569,15 +1755,17 @@ function vFinances(){
 function holPillAmts(t){
  const m={summary:t.grand,stay:t.stays,fuel:t.fuel,costs:t.other+t.shop+t.acts,spent:spentTotals().tot};
  document.querySelectorAll("#fPills .hp").forEach(x=>{const e=x.querySelector("small");if(e)e.textContent=fmtR0(m[x.dataset.fp])});
- document.querySelectorAll("#pPills .hp").forEach(x=>{const e=x.querySelector("small");if(!e)return;const q=x.dataset.pp;e.textContent=q==="driving"?fmtN(t.kmTot)+" km":q==="acts"?`${S.acts.length} planned`:q==="stays"?`${S.stays.length} stop${S.stays.length===1?"":"s"}`:(t.nights?`${t.nights} nights`:"Map")});
+ document.querySelectorAll("#pPills .hp").forEach(x=>{const e=x.querySelector("small");if(!e)return;const q=x.dataset.pp;e.textContent=q==="books"?`${S.books.length} saved`:q==="driving"?fmtN(t.kmTot)+" km":q==="acts"?`${S.acts.length} planned`:q==="stays"?`${S.stays.length} stop${S.stays.length===1?"":"s"}`:(t.nights?`${t.nights} nights`:"Map")});
 }
 function holRefresh(){
  const t=holTotals(),set=(id,h)=>{const e=$("#"+id);if(e)e.innerHTML=h},txt=(id,v)=>{const e=$("#"+id);if(e)e.textContent=v};
  holPillAmts(t);set("fSum",finSummary());set("hFuel",holFuel());set("hRoute",routeList(t,!!$("#hLegs0")));
- txt("hKm",fmtN(t.kmTot)+" km");txt("hKm2",fmtN(t.kmTot)+" km");txt("hOtherT",fmtR(t.other));txt("fStayT",fmtR(t.stays));txt("aTot",fmtR(t.acts));set("xSum",spentSummary());
+ txt("hKm",fmtN(t.kmTot)+" km");txt("hKm2",fmtN(t.kmTot)+" km");txt("hOtherT",fmtR(t.other));txt("fStayT",fmtR(t.stays));txt("aTot",fmtR(t.acts));set("xSum",spentSummary());set("fillSum",fillSummary());
 }
 function holEdit(t){
  if(t.dataset.hs){commitCfg(t.dataset.hs,t.value);holRefresh();return}
+ if(t.dataset.ff){const el=t.closest("[data-fid]"),f=S.fills.find(y=>y.id===el.dataset.fid);if(!f)return;f[t.dataset.ff]=t.value;commitFill(f);holRefresh();return}
+ if(t.dataset.bf){const el=t.closest("[data-bid]"),b=S.books.find(y=>y.id===el.dataset.bid);if(!b)return;b[t.dataset.bf]=t.value;commitBook(b);if(t.dataset.bf==="phone"||t.dataset.bf==="addr"||t.dataset.bf==="name"){const bb=el.querySelector(".bbtn");if(bb)bb.innerHTML=bookBtns(b)}if(t.dataset.bf==="date"||t.dataset.bf==="time")render(true);return}
  if(t.dataset.xf){const el=t.closest("[data-xid]"),x=S.spent.find(y=>y.id===el.dataset.xid);if(!x)return;x[t.dataset.xf]=t.value;commitSpent(x);holRefresh();return}
  if(t.dataset.af){const el=t.closest("[data-aid]"),a=S.acts.find(x=>x.id===el.dataset.aid);if(!a)return;a[t.dataset.af]=t.type==="checkbox"?(t.checked?"1":""):t.value;commitAct(a);holRefresh();return}
  if(t.dataset.lk){const h=S.stays.find(x=>x.id===t.dataset.lk);if(!h)return;h.km=t.value;commitStay(h);holRefresh();return}
@@ -1586,7 +1774,7 @@ function holEdit(t){
  if(t.dataset.of){const el=t.closest("[data-oid]"),o=S.others.find(x=>x.id===el.dataset.oid);if(!o)return;o[t.dataset.of]=t.type==="checkbox"?(t.checked?"1":""):t.value;commitOther(o);holRefresh()}
 }
 function holDel(kind,el){
- const c={x:{a:S.spent,at:"xid",f:commitSpent},a:{a:S.acts,at:"aid",f:commitAct},h:{a:S.stays,at:"hid",f:commitStay},l:{a:S.legs,at:"lid",f:commitLeg},o:{a:S.others,at:"oid",f:commitOther}}[kind];
+ const c={f:{a:S.fills,at:"fid",f:commitFill},b:{a:S.books,at:"bid",f:commitBook},x:{a:S.spent,at:"xid",f:commitSpent},a:{a:S.acts,at:"aid",f:commitAct},h:{a:S.stays,at:"hid",f:commitStay},l:{a:S.legs,at:"lid",f:commitLeg},o:{a:S.others,at:"oid",f:commitOther}}[kind];
  const id=el.closest("[data-"+c.at+"]").dataset[c.at],idx=c.a.findIndex(x=>x.id===id);if(idx<0)return;
  const rec=c.a[idx];c.a.splice(idx,1);rem(kind+":"+id);changed();render(true);
  toast(`Removed “${rec.name||"item"}”`,"Undo",()=>{c.f(rec);rebuild();if(ui.view==="plan"||ui.view==="finances")render(true)});
@@ -1627,7 +1815,8 @@ function render(keepScroll){
  $("#view").innerHTML=VIEWS[ui.view]();
  chrome();
  if(ui.view==="checklist")renderItems();
- if(ui.view==="plan"||ui.view==="dashboard")refreshWx();
+ if(ui.view==="plan"||ui.view==="dashboard"||ui.view==="camping")refreshWx();
+ if(ui.view==="plan"||ui.view==="dashboard")refreshSea();
  if(ui.view==="plan"){refreshRoute(false);if(pTab()==="over")initPlanMap()}
  if(keepScroll)window.scrollTo(0,y);
 }
@@ -1643,7 +1832,7 @@ const item=id=>S.items.find(i=>i.id===id);
 function afterTick(){save();if(ui.view==="checklist"){renderItems();chrome()}else render(true)}
 document.addEventListener("change",e=>{
  const t=e.target,a=t.dataset.act;
- if(t.dataset.hs||t.dataset.hf||t.dataset.lf||t.dataset.of||t.dataset.lk||t.dataset.af||t.dataset.xf){if(t.type==="date"||t.type==="time"||t.type==="checkbox"||t.tagName==="SELECT")holEdit(t);if(t.dataset.hf==="from"||(t.dataset.af==="date")||(t.dataset.xf==="date"))render(true);return}
+ if(t.dataset.hs||t.dataset.hf||t.dataset.lf||t.dataset.of||t.dataset.lk||t.dataset.af||t.dataset.xf||t.dataset.bf||t.dataset.ff){if(t.type==="date"||t.type==="time"||t.type==="checkbox"||t.tagName==="SELECT")holEdit(t);if(t.dataset.hf==="from"||(t.dataset.af==="date")||(t.dataset.xf==="date"))render(true);return}
  if(a==="tick"){const el=t.closest("[data-id]");const i=item(el.dataset.id);if(i){i.packed=t.checked;commitPacked(i);afterTick()}return}
  if(a==="info"){commitInfo(t.dataset.k,t.checked);render(true);return}
  if(a==="sdone"){const r=S.shop.find(x=>x.id===t.closest("[data-sid]").dataset.sid);if(r){r.done=t.checked;commitShop(r);
@@ -1663,13 +1852,13 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("input",e=>{
  const d=e.target.dataset;
- if((d.hs||d.hf||d.lf||d.of||d.lk||d.af||d.xf)&&e.target.type!=="checkbox"){holEdit(e.target)}
+ if((d.hs||d.hf||d.lf||d.of||d.lk||d.af||d.xf||d.bf||d.ff)&&e.target.type!=="checkbox"&&e.target.type!=="date"&&e.target.type!=="time"&&e.target.tagName!=="SELECT"){holEdit(e.target)}
  else if(e.target.id==="q"){ui.q=e.target.value;renderItems()}
  else if(e.target.id==="budget"){S.budget=e.target.value;$("#shopSum").innerHTML=shopSummary()}
 });
 document.addEventListener("submit",e=>{
  const f=e.target.dataset.form;if(!f)return;e.preventDefault();
- const d=Object.fromEntries(new FormData(e.target));const name=(d.name||"").trim();if(!name&&f!=="spent")return;
+ const d=Object.fromEntries(new FormData(e.target));const name=(d.name||"").trim();if(!name&&f!=="spent"&&f!=="fill")return;
  if(f==="add"){
   const it={id:uid(),cat:d.cat,sub:d.cat==="C"?d.sub:"",name,qty:(d.qty||"").trim(),priority:d.priority,status:"",notes:"",packed:false,custom:true};
   it.ord=Date.now();S.items.push(it);commitItem(it);ui.filter="all";ui.q="";if(ui.cat!=="ALL"&&ui.cat!==it.cat)ui.cat=it.cat;
@@ -1679,6 +1868,11 @@ document.addEventListener("submit",e=>{
   const h={id:uid(),kind:d.kind||"other",name,from:"",to:"",rate:"",extra:"",notes:"",km:"",ord:Date.now()};S.stays.push(h);commitStay(h);render(true);toast(`Added “${name}”. Set the dates and price.`);
  }else if(f==="leg"){
   const l={id:uid(),name,km:(d.km||"").trim(),ord:Date.now()};S.legs.push(l);commitLeg(l);render(true);
+ }else if(f==="fill"){
+  const lit=(d.litres||"").trim();if(!(num(lit)>0)){toast("Enter the litres");return}
+  const x={id:uid(),litres:lit,amt:(d.amt||"").trim(),odo:(d.odo||"").trim(),date:d.date||isoToday(),ord:Date.now()};S.fills.push(x);commitFill(x);render(true);toast(`Added ${fmtN1(num(lit))} L`);
+ }else if(f==="book"){
+  const b={id:uid(),name,kind:d.kind||"other",date:d.date||"",time:"",ref:"",phone:"",addr:"",notes:"",sid:"",ord:Date.now()};S.books.push(b);commitBook(b);render(true);toast(`Saved “${name}”`);
  }else if(f==="spent"){
   const amt=(d.amt||"").trim();if(!num(amt)){toast("Enter an amount");return}
   const x={id:uid(),amt,note:(d.note||"").trim(),cat:d.cat||"food",date:d.date||isoToday(),ord:Date.now()};S.spent.push(x);commitSpent(x);ui.xcat=x.cat;ui.xdate=x.date;render(true);toast(`Added ${fmtR(num(amt))}`);
@@ -1722,6 +1916,12 @@ document.addEventListener("click",e=>{
   case"ldel":holDel("l",el);break;
   case"adel":holDel("a",el);break;
   case"xdel":holDel("x",el);break;
+  case"bdel":holDel("b",el);break;
+  case"fdel":holDel("f",el);break;
+  case"usefuelprice":{const q=fillStats();if(q.lastPpl){commitCfg("fuelPrice",String(Math.round(q.lastPpl*100)/100));render(true);toast("Petrol price updated")}break}
+  case"usekml":{const q=fillStats();if(q.kml){const v=String(r1(q.kml));commitCfg("kmlLow",v);commitCfg("kmlHigh",v);render(true);toast("Fuel use updated in the plan")}break}
+  case"bstops":{sortStays();S.stays.forEach(h=>{if(S.books.some(b=>b.sid===h.id))return;const b={id:uid(),name:stopName(h),kind:"stay",date:h.from||"",time:"",ref:"",phone:"",addr:"",notes:"",sid:h.id,ord:Date.now()+S.books.length};S.books.push(b);commitBook(b)});render(true);toast("Added. Fill in the reference and phone number.");break}
+  case"packadd":{const t=PACKTIPS[el.dataset.p],i=t&&t.items[+el.dataset.i];if(!i||hasItem(i.k))break;const it={id:uid(),cat:i.c,sub:"",name:i.n,qty:"",priority:"R",status:"",notes:"Added from the weather forecast",packed:false,custom:true,ord:Date.now()};S.items.push(it);commitItem(it);render(true);toast(`Added “${i.n}” to your checklist`);break}
   case"sugtoggle":ui.sugOpen=ui.sugOpen===false;render(true);break;
   case"sugarea":ui.sa=el.dataset.v;ui.sc="all";render(true);break;
   case"sugcat":ui.sc=el.dataset.v;render(true);break;
@@ -1808,7 +2008,7 @@ window.addEventListener("offline",setStatus);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;if(ui.view==="dashboard")render(true)});
 window.addEventListener("appinstalled",()=>{deferredPrompt=null;toast("Installed!");render(true)});
-const APPV="v15";
+const APPV="v17";
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
  const had=!!navigator.serviceWorker.controller;let rl=false;
  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!rl){rl=true;location.reload()}});
@@ -1827,7 +2027,7 @@ if(!location.hash)history.replaceState(null,"","#dashboard");
 route();
 if(P.conn)sync();
 if(joinPre)setTimeout(()=>joinForm(joinPre),300);
-window.__vb={get S(){return S},get P(){return P},sync,pending,net};
+window.__vb={get S(){return S},get P(){return P},sync,pending,net,parseInvite,inviteProblem,makeInvite};
 })();
 </script>
 </body>
